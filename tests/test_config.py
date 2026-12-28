@@ -34,10 +34,10 @@ def test_environment_overrides_env_file(monkeypatch):
     assert Settings(_env_file=ENV_EXAMPLE).chunk_size == 300
 
 
-def test_overlap_must_be_smaller_than_chunk_size():
-    """An overlap equal to the chunk size is rejected."""
+def test_overlap_is_limited_to_half_of_the_chunk_size():
+    """An overlap above half of the chunk size is rejected."""
     with pytest.raises(ValidationError, match="chunk_overlap"):
-        Settings(_env_file=None, chunk_size=100, chunk_overlap=100)
+        Settings(_env_file=None, chunk_size=100, chunk_overlap=51)
 
 
 def test_api_key_is_hidden_when_printed():

@@ -18,15 +18,17 @@
 
 ## 2. Branching Strategy (Strict Order)
 
-Work proceeds sequentially across **two separate branches**:
+Local work happens on `dev` and is merged into `main`. AWS work follows on a separate `cloud` branch:
 
 | Branch | Scope | Status Rule |
 |---|---|---|
-| `main` | **Local implementation only** (local embeddings, local vector store + BM25, FastAPI backend, **Chat UI**, eval harness) | Build and complete **first** |
+| `dev` | **Day-to-day local development** (local embeddings, local vector store + BM25, FastAPI backend, **Chat UI**, eval harness) | All Track A work is committed here **first** |
+| `main` | **Reviewed local implementation** | Updated only by merging `dev`, when the user approves |
 | `cloud` | **AWS deployment & infrastructure** (IaC, containers, AWS storage/vector/LLM integrations, cloud benchmarks) | Branch from `main` **only after** local implementation is complete and verified |
 
 **Rules for Claude Code:**
-- Never add AWS deployment code, Terraform/CDK/CloudFormation, or cloud-only dependencies onto `main`.
+- Never commit directly to `main`. Commit to `dev`, and merge into `main` only when the user asks.
+- Never add AWS deployment code, Terraform/CDK/CloudFormation, or cloud-only dependencies onto `dev` or `main`.
 - Always check the active git branch (`git branch --show-current`) before making AWS/deployment changes.
 - Do not start `cloud` branch work until `main` completes Track A (Phases 0–6) and passes local evaluation.
 
@@ -71,7 +73,7 @@ cairin/
 │       ├── config.py         # Pydantic Settings loaded from env / .env
 │       ├── models.py         # Shared dataclasses/schemas (Document, Chunk, SearchResult, Answer)
 │       ├── ingestion/
-│       │   ├── loader.py     # Walk data/raw/<tier>/<source>, filter noise
+│       │   ├── loader.py     # Read the .md files under data/raw/<tier>/<source>
 │       │   ├── markdown.py   # Parse .md files preserving heading hierarchy
 │       │   └── pipeline.py   # Orchestrate load -> parse -> chunk -> embed -> sync indexes
 │       ├── chunking/
@@ -117,6 +119,7 @@ cairin/
     ├── test_markdown.py
     ├── test_fetch_data.py
     ├── test_config.py
+    ├── test_loader.py
     ├── test_splitter.py
     ├── test_bm25.py          # Includes FTS5 query escaping
     ├── test_pipeline.py      # Changed and removed files leave no stale chunks
@@ -131,7 +134,7 @@ cairin/
 ```text
 Ingestion Path
   data/raw/{tier}/{source}
-    → loader.py (select .md files; skip boilerplate pages)
+    → loader.py (read .md files, hash each file)
     → pipeline.py (compare file_hash: skip unchanged; delete old chunks of changed or removed files)
     → markdown.py (extract clean text + heading breadcrumb)
     → splitter.py (heading-aware chunks + overlap + deterministic chunk_id)
@@ -157,6 +160,7 @@ Keep defaults lightweight and local-first so everything runs without paid cloud 
 - **Language & packaging:** Python 3.11+, `uv`
 - **Config & schemas:** `pydantic`, `pydantic-settings`
 - **Vector store:** `chromadb` in persistent local mode (behind `VectorStore` protocol)
+- **Tokenizer:** `tokenizers` 0.x, to measure chunks exactly as the embedder does (1.x conflicts with `sentence-transformers`)
 - **Lexical search:** SQLite FTS5 (`sqlite3` standard library, built-in `bm25()`); always quote user terms so punctuation is not parsed as query syntax
 - **Embeddings:** Local `sentence-transformers` (default: `BAAI/bge-small-en-v1.5`, 512-token input limit)
 - **LLM generation:** Behind `LLMClient` protocol, with one adapter for any OpenAI-compatible endpoint (OpenAI, Ollama, OpenRouter, vLLM, etc.) set by base URL, key, and model
@@ -288,7 +292,7 @@ uv run python scripts/fetch_data.py tier1 --refresh   # Download the latest vers
 
 Build incrementally — verify each phase and update `docs/CHANGELOG.md` / `docs/RESULTS.md` / `docs/LEARNINGS.md` before starting the next.
 
-### Track A — `main` Branch (Local Implementation, Complete First)
+### Track A — `dev` Branch, Merged into `main` (Local Implementation, Complete First)
 0. **Phase 0 — Docs & Repo Hygiene:** Create `docs/RESULTS.md`, `docs/LEARNINGS.md`, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `.gitignore`, `.env.example`, and `scripts/fetch_data.py`.
 1. **Phase 1 — Scaffold & Data Fetch:** Create `pyproject.toml`, `config.py`, `models.py`. Fetch Tier 1 (start with `s3` and `iam` to iterate fast).
 2. **Phase 2 — Ingestion & Chunking:** Implement `loader.py`, `markdown.py`, and heading-aware `splitter.py` with unit tests. Inspect chunk count, length distribution, and metadata quality.
@@ -310,7 +314,7 @@ Build incrementally — verify each phase and update `docs/CHANGELOG.md` / `docs
 
 - **No speculative abstraction:** Build the minimal interface needed for the current phase; do not add unused cloud adapters or UI frameworks prematurely.
 - **No secrets in git:** Never hardcode API keys or commit `.env`, `data/raw/`, or `data/indexes/`.
-- **Branch discipline:** Confirm the active branch before touching AWS/deployment code (`main` = local only, `cloud` = AWS).
+- **Branch discipline:** Confirm the active branch before touching AWS/deployment code (`dev` and `main` = local only, `cloud` = AWS).
 - **Document as you go:** Record real eval numbers in `docs/RESULTS.md`, bugs/fixes/upgrades in `docs/LEARNINGS.md`, and stack choices in `docs/DECISIONS.md` (never fabricate metrics).
 - **Offline unit tests:** Unit tests in `tests/` must run without network calls, API keys, or downloaded `data/raw/` content (use small inline fixtures).
 - **Respect corpus-agnostic boundaries:** Keep AWS-specific names/lists in `scripts/fetch_data.py`, `data/`, and docs — never inside `src/cairin/`.

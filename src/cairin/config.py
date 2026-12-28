@@ -40,11 +40,11 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def check_overlap(self) -> Self:
         """
-        Require the overlap to be smaller than the chunk size.
+        Limit the overlap to half of the chunk size.
 
-        Otherwise each chunk would only repeat the previous one, and splitting a
-        document would never finish.
+        A larger overlap would leave little or no room for new text in a chunk
+        that also contains the heading breadcrumb.
         """
-        if self.chunk_overlap >= self.chunk_size:
-            raise ValueError("chunk_overlap must be smaller than chunk_size")
+        if self.chunk_overlap * 2 > self.chunk_size:
+            raise ValueError("chunk_overlap must be at most half of chunk_size")
         return self

@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 2: Parsing and Chunking (2026-12-28, `dev`)
+
+- Added the document loader, the Markdown parser, and the heading-aware splitter, with offline tests.
+- Measured the chunks produced from the S3 and IAM guides (see `RESULTS.md`).
+- Moved development to the `dev` branch.
+
 ## Phase 1: Project Setup and Data Download (2026-12-28, `main`)
 
 - Added the Python package, with validated settings and shared data models.

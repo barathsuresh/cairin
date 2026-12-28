@@ -6,10 +6,10 @@ Cairin has two independent flows. Ingestion prepares documents in advance, and t
 
 ```text
 data/raw/<tier>/<source>
-  -> Loader       select documentation files
+  -> Loader       read Markdown files and hash each one
   -> Hash check   skip unchanged files; delete chunks of changed or removed files
-  -> Parser       extract text and the heading hierarchy
-  -> Splitter     create chunks of up to 450 tokens
+  -> Parser       extract text and the heading hierarchy; drop link lists and dividers
+  -> Splitter     create chunks of up to 450 tokens that never cross a heading
   -> Embedder     convert each chunk to a vector
   -> Indexes      Chroma (meaning) and SQLite FTS5 (exact words)
 ```

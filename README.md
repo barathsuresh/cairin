@@ -6,7 +6,7 @@ The engine works with any document collection. The first one is the current AWS 
 
 ## Status
 
-Cairin is under development. The project setup and the corpus download are complete. Indexing, search, answers, and the chat interface are not available yet. See the [changelog](docs/CHANGELOG.md) for progress.
+Cairin is under development. The corpus download, Markdown parser, and document splitter are complete. Indexing, search, answers, and the chat interface are not available yet. See the [changelog](docs/CHANGELOG.md) for progress.
 
 ## Setup
 
