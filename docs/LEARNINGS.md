@@ -30,3 +30,21 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** The source pages contain dividers and empty emphasis, which the parser treated as text.
 - **Fix:** The parser now drops these lines outside code blocks and tables.
 - **Outcome:** The S3 and IAM guides produce 14,800 chunks instead of 14,946. The problem was found by reading sample chunks, not from the size statistics.
+
+## 4. Common words misled the exact-word search
+
+**Date:** 2026-12-28 | **Phase:** 3
+
+- **Issue:** For "How many parts can an S3 multipart upload have?", hybrid search ranked the page with the answer ninth, although vector search alone ranked it first.
+- **Root cause:** BM25 also matched words such as "how", "many", and "have". Long passages that contained them outranked the short page with the answer, and the merge carried this error into the final ranking.
+- **Fix:** Common English words are removed from the BM25 query, unless the question contains nothing else.
+- **Outcome:** The page moved from ninth to second place. Hybrid search found the correct section for 8 of 10 questions instead of 6. One other question dropped from first to third place, which is still within the results that are used.
+
+## 5. A null character in a question caused a search error
+
+**Date:** 2026-12-28 | **Phase:** 3
+
+- **Issue:** A question that contained a null character raised a database error.
+- **Root cause:** SQLite ends a query at a null character, which left a quotation mark open.
+- **Fix:** Null characters are replaced with spaces before the query is built.
+- **Outcome:** A test with unusual input found the problem before the search was exposed through an API.

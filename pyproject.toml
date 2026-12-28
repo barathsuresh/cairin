@@ -5,9 +5,15 @@ description = "Question answering over any document corpus, with cited sources"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "chromadb>=1.5.9",
     "pydantic-settings>=2.7",
+    "sentence-transformers>=6.3.0",
     "tokenizers>=0.21,<1",
+    "typer>=0.30.3",
 ]
+
+[project.scripts]
+cairin = "cairin.cli:app"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.9"]

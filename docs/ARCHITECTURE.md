@@ -19,12 +19,18 @@ data/raw/<tier>/<source>
 ```text
 React chat UI
   -> POST /query
-  -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion
+  -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
   -> Prompt             best 6 chunks, numbered as sources
   -> LLM                answer from the sources, or abstain
   -> Citation check     reject unknown numbers; map the rest to file and heading
   -> React chat UI      answer with source cards
 ```
+
+## Consistency Between the Indexes
+
+Each file is written to Chroma first and to SQLite last. SQLite records which version of each file is complete, including the chunk settings that were used. If ingestion stops partway, the file has no current record, so the next run indexes it again. Changing the chunk settings has the same effect for every file.
+
+The vector store remembers which embedding model created it and refuses to open with another one.
 
 ## Boundaries
 

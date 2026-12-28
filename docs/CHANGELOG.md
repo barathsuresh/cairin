@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 3: Indexing and Hybrid Search (2026-12-28, `dev`)
+
+- Added local embeddings, the Chroma vector store, and the SQLite FTS5 index.
+- Added incremental ingestion, which replaces changed files and removes deleted ones.
+- Added hybrid search with Reciprocal Rank Fusion and removal of duplicate text.
+- Added the `cairin ingest` and `cairin query --retrieval-only` commands.
+- Wrote the first ten evaluation questions and recorded the first retrieval scores.
+
 ## Phase 2: Parsing and Chunking (2026-12-28, `dev`)
 
 - Added the document loader, the Markdown parser, and the heading-aware splitter, with offline tests.

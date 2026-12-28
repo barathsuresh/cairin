@@ -1,0 +1,55 @@
+"""Combines search by meaning with search by exact words."""
+
+from collections.abc import Iterable, Sequence
+
+from cairin.config import Settings
+from cairin.embeddings.base import Embedder
+from cairin.models import SearchResult
+from cairin.store.base import VectorStore
+from cairin.store.bm25 import BM25Index
+
+
+def reciprocal_rank_fusion(
+    rankings: Iterable[Sequence[SearchResult]], k: int = 60
+) -> list[SearchResult]:
+    """
+    Merge several ranked lists into one, best first.
+
+    Cosine and BM25 scores use different scales and cannot be added. This uses
+    only positions: a chunk receives 1 / (k + rank) from each list in which it
+    appears. The usual value of 60 stops the first position from dominating.
+
+    Chunks with identical text count as one, because repeated text would take
+    up result positions without adding information.
+    """
+    scores: dict[str, float] = {}
+    chunks = {}
+    for ranking in rankings:
+        unique = dict.fromkeys(result.chunk.content_hash for result in ranking)
+        for rank, content_hash in enumerate(unique, start=1):
+            scores[content_hash] = scores.get(content_hash, 0) + 1 / (k + rank)
+        for result in ranking:
+            chunks.setdefault(result.chunk.content_hash, result.chunk)
+    best_first = sorted(scores, key=scores.__getitem__, reverse=True)
+    return [SearchResult(chunks[key], scores[key]) for key in best_first]
+
+
+class HybridRetriever:
+    """Runs both searches for a question and returns the merged results."""
+
+    def __init__(
+        self, settings: Settings, embedder: Embedder, vectors: VectorStore, lexical: BM25Index
+    ) -> None:
+        """Keep the search components and the configured result limits."""
+        self._settings = settings
+        self._embedder = embedder
+        self._vectors = vectors
+        self._lexical = lexical
+
+    def search(self, question: str) -> list[SearchResult]:
+        """Return the most relevant chunks for a question, best first."""
+        by_meaning = self._vectors.search(
+            self._embedder.embed_query(question), self._settings.vector_top_k
+        )
+        by_words = self._lexical.search(question, self._settings.bm25_top_k)
+        return reciprocal_rank_fusion([by_meaning, by_words])[: self._settings.final_top_k]
