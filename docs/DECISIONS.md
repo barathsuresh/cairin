@@ -1,0 +1,56 @@
+# Design Decisions
+
+Short records of the main technical choices, their reasons, and their costs.
+
+## 1. Chroma as the vector store
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Use Chroma in persistent local mode, behind the `VectorStore` protocol.
+- **Reason:** It runs inside the Python process, saves to disk, and filters by metadata, so no server is needed.
+- **Rejected:** Qdrant. Its local mode is intended for small collections, and the full corpus would probably require running a server.
+- **Trade-off:** The cloud deployment may need a different store.
+
+## 2. SQLite FTS5 for lexical search
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Use the BM25 ranking built into SQLite FTS5.
+- **Reason:** It is available through the Python standard library, stores its index on disk, and can update the chunks of a single file.
+- **Rejected:** `rank-bm25`, which holds the index in memory and must rebuild it after every change.
+- **Trade-off:** User queries must be quoted so that punctuation is not read as query syntax.
+
+## 3. One OpenAI-compatible LLM client
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Support any OpenAI-compatible endpoint, configured by base URL, key, and model.
+- **Reason:** One adapter covers hosted and local models.
+- **Rejected:** A separate adapter for each provider.
+- **Trade-off:** Features specific to one provider are not available.
+
+## 4. `bge-small-en-v1.5` embeddings with 450-token chunks
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Embed locally with `BAAI/bge-small-en-v1.5`. Limit chunks to 450 tokens, including the heading breadcrumb, with an overlap of 60.
+- **Reason:** The model is free, runs on a laptop, and is quick to re-index. It ignores input beyond 512 tokens, so larger chunks would lose text without warning.
+- **Rejected:** Larger local models, until evaluation shows that they are needed, and paid embedding APIs.
+- **Trade-off:** Larger models may retrieve more accurately. Changing the model requires a full re-index.
+
+## 5. Display-only chat history first
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Phase 4 displays earlier messages but treats each question independently. Phase 6 adds follow-up questions by rewriting them as standalone questions.
+- **Reason:** Basic retrieval should be measured before another LLM step is added.
+- **Trade-off:** Until Phase 6, questions that depend on earlier messages will retrieve poorly.
+
+## 6. Live AWS documentation as the corpus
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Download the current guides from `docs.aws.amazon.com` as Markdown. Keep the downloaded copy until it is refreshed explicitly.
+- **Reason:** The content is current, covers every planned service, and needs no HTML or AsciiDoc parser.
+- **Rejected:** The `awsdocs` GitHub repositories. Most are empty, and their last useful commits date from 2023 (see `LEARNINGS.md`, entry 1).
+- **Trade-off:** The live content changes, so a refresh can affect evaluation scores. The site terms must be reviewed before any public deployment.

@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Downloaded corpus and generated indexes; only the evaluation set is tracked
+data/*
+!data/eval/
+
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+dist/
+
+# macOS
+.DS_Store
