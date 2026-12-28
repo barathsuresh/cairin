@@ -116,6 +116,7 @@ cairin/
 └── tests/
     ├── test_markdown.py
     ├── test_fetch_data.py
+    ├── test_config.py
     ├── test_splitter.py
     ├── test_bm25.py          # Includes FTS5 query escaping
     ├── test_pipeline.py      # Changed and removed files leave no stale chunks
@@ -177,14 +178,12 @@ CAIRIN_CHUNK_SIZE=450          # max tokens per chunk, breadcrumb included (embe
 CAIRIN_CHUNK_OVERLAP=60        # overlap tokens between consecutive chunks
 
 # Embeddings
-CAIRIN_EMBEDDING_PROVIDER=local
 CAIRIN_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 
 # Retrieval
 CAIRIN_VECTOR_TOP_K=20
 CAIRIN_BM25_TOP_K=20
 CAIRIN_FINAL_TOP_K=6
-CAIRIN_ENABLE_RERANK=false
 
 # Generation (any OpenAI-compatible endpoint)
 CAIRIN_LLM_BASE_URL=https://api.openai.com/v1
