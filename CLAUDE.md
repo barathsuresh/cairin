@@ -43,6 +43,7 @@ Create and maintain these docs in `docs/` so decisions, benchmarks, and resume-w
 | `docs/RESULTS.md` | Evaluation & benchmark tables (`Recall@k`, `MRR`, latency, citation coverage, tuning deltas — local vs. AWS later) | After every eval run or retrieval/chunking change |
 | `docs/LEARNINGS.md` | Errors hit, root causes, fixes, and system upgrades formatted for future reference & resume bullets (`Issue → Fix → Outcome`) | Whenever a meaningful bug is fixed or architecture is upgraded |
 | `docs/DECISIONS.md` | Short Architecture Decision Records (ADRs): choice, rationale, alternatives rejected, and trade-offs | When selecting or changing core stack/design |
+| `docs/KNOWN_ISSUES.md` | Accepted limitations: impact, planned action, and the phase where each was found | Whenever a limitation is found, accepted, or resolved |
 | `docs/ARCHITECTURE.md` | System diagrams & deep-dive design notes (local on `main`, AWS deployment added on `cloud`) | At major phase milestones |
 | `docs/CHANGELOG.md` | Concise milestone log per phase and branch | At the end of each completed phase |
 
@@ -61,6 +62,7 @@ cairin/
 │   ├── DECISIONS.md          # Lightweight ADRs (what, why, trade-offs)
 │   ├── RESULTS.md            # Eval metrics & experiment comparison tables
 │   ├── LEARNINGS.md          # Bugs, upgrades & resume-worthy engineering notes
+│   ├── KNOWN_ISSUES.md       # Accepted limitations & when to address them
 │   └── CHANGELOG.md          # Milestone log across phases & branches
 ├── pyproject.toml            # Dependencies & tool config (ruff, pytest)
 ├── .env.example              # Environment variable template (no real secrets)
@@ -316,6 +318,7 @@ Build incrementally — verify each phase and update `docs/CHANGELOG.md` / `docs
 - **No secrets in git:** Never hardcode API keys or commit `.env`, `data/raw/`, or `data/indexes/`.
 - **Branch discipline:** Confirm the active branch before touching AWS/deployment code (`dev` and `main` = local only, `cloud` = AWS).
 - **Document as you go:** Record real eval numbers in `docs/RESULTS.md`, bugs/fixes/upgrades in `docs/LEARNINGS.md`, and stack choices in `docs/DECISIONS.md` (never fabricate metrics).
+- **Track every known limitation:** Record it in `docs/KNOWN_ISSUES.md` in the same change that introduces or finds it; mentioning it in chat is not enough. Review the open issues at the start and end of each phase.
 - **Offline unit tests:** Unit tests in `tests/` must run without network calls, API keys, or downloaded `data/raw/` content (use small inline fixtures).
 - **Respect corpus-agnostic boundaries:** Keep AWS-specific names/lists in `scripts/fetch_data.py`, `data/`, and docs — never inside `src/cairin/`.
 - **Verify before claiming done:** Run `uv run ruff check .` and `uv run pytest` after code changes.

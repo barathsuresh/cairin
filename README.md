@@ -32,4 +32,5 @@ uv run ruff check . && uv run pytest
 - [Design decisions](docs/DECISIONS.md): what was chosen, and why
 - [Results](docs/RESULTS.md): measured evaluation scores
 - [Learnings](docs/LEARNINGS.md): problems encountered and their solutions
+- [Known issues](docs/KNOWN_ISSUES.md): current limitations and planned actions
 - [Changelog](docs/CHANGELOG.md): completed work by phase
