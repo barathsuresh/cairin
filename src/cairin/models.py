@@ -1,6 +1,6 @@
 """Data structures passed between the stages of the pipeline."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,11 @@ class Answer:
 
     The citation [n] in the text refers to the nth source. An answer without
     sources means that the documents do not contain the information.
+
+    `unsupported` lists exact names and numbers in the text that no cited
+    passage contains. The model may have added them from memory.
     """
 
     text: str
     sources: list[SearchResult]
+    unsupported: list[str] = field(default_factory=list)

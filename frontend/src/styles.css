@@ -106,7 +106,7 @@ aside {
 }
 
 h1 {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1rem;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -307,6 +307,24 @@ aside .error {
   font-size: 0.875rem;
 }
 
+.warning {
+  margin-top: 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.new-chat {
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+
+.new-chat:disabled {
+  color: var(--muted);
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
@@ -361,7 +379,7 @@ aside .error {
   flex-direction: column;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.5rem 1.5rem 0.9rem;
+  padding: 0.5rem 1.5rem 1.25rem;
 }
 
 /* Source panel */
@@ -493,6 +511,17 @@ td {
   h1,
   aside summary {
     margin: 0;
+  }
+
+  h1 {
+    flex: 1;
+  }
+
+  .new-chat {
+    align-self: flex-start;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
   }
 
   main {

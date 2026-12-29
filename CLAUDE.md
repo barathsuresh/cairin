@@ -90,7 +90,7 @@ cairin/
 │       ├── retrieval/
 │       │   ├── hybrid.py     # RRF (Reciprocal Rank Fusion) over vector + BM25
 │       │   ├── rewrite.py    # Rewrite follow-ups as standalone questions (Phase 6)
-│       │   └── rerank.py     # Optional cross-encoder / LLM reranker
+│       │   └── rerank.py     # Optional local cross-encoder reranker
 │       ├── generation/
 │       │   ├── base.py       # LLMClient protocol + OpenAI-compatible client
 │       │   ├── prompts.py    # Grounded system/user prompts enforcing citations
@@ -130,6 +130,7 @@ cairin/
     ├── test_prompts.py       # Includes the citation check
     ├── test_llm.py
     ├── test_eval.py
+    ├── test_rewrite.py
     └── test_api.py
 ```
 
@@ -170,7 +171,7 @@ Keep defaults lightweight and local-first so everything runs without paid cloud 
 - **Lexical search:** SQLite FTS5 (`sqlite3` standard library, built-in `bm25()`); always quote user terms so punctuation is not parsed as query syntax
 - **Embeddings:** Local `sentence-transformers` (default: `BAAI/bge-small-en-v1.5`, 512-token input limit)
 - **LLM generation:** Behind `LLMClient` protocol, with one adapter for any OpenAI-compatible endpoint (OpenAI, Ollama, OpenRouter, vLLM, etc.) set by base URL, key, and model
-- **Chat UI (primary):** React + Vite + TypeScript (`frontend/`) — decoupled over HTTP (`VITE_API_BASE_URL` → FastAPI `POST /query`), with chat history (display only until Phase 6 adds follow-up questions), inline citations, source cards that open the passage in a side panel, and sidebar tier/source filters (built locally on `main`, deployed to **AWS Amplify** on `cloud`)
+- **Chat UI (primary):** React + Vite + TypeScript (`frontend/`) — decoupled over HTTP (`VITE_API_BASE_URL` → FastAPI `POST /query`), with chat history that gives follow-up questions their context, inline citations, source cards that open the passage in a side panel, and sidebar tier/source filters (built locally on `main`, deployed to **AWS Amplify** on `cloud`)
 - **Backend API & CLI:** `fastapi` (with CORS) + `uvicorn`; `typer` for `ingest` / `eval` / `serve`
 - **Testing & linting:** `pytest`, `ruff`
 
@@ -195,6 +196,7 @@ CAIRIN_QUERY_INSTRUCTION=Represent this sentence for searching relevant passages
 CAIRIN_VECTOR_TOP_K=20
 CAIRIN_BM25_TOP_K=20
 CAIRIN_FINAL_TOP_K=6
+CAIRIN_RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2   # empty: no reranking
 
 # Generation (any OpenAI-compatible endpoint)
 CAIRIN_LLM_BASE_URL=https://api.openai.com/v1

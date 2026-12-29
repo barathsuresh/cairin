@@ -24,6 +24,7 @@ from cairin.generation.answer import answer_question, write_answer
 from cairin.generation.base import LLMError, OpenAICompatibleClient
 from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
+from cairin.retrieval.rerank import LocalReranker
 from cairin.store.bm25 import BM25Index
 from cairin.store.vector import ChromaStore
 
@@ -35,6 +36,11 @@ def open_components(settings: Settings) -> tuple[LocalEmbedder, ChromaStore, BM2
     embedder = LocalEmbedder(settings.embedding_model, settings.query_instruction)
     vectors = ChromaStore(settings.index_dir / "chroma", settings.embedding_model)
     return embedder, vectors, BM25Index(settings.index_dir / "lexical.db")
+
+
+def open_reranker(settings: Settings) -> LocalReranker | None:
+    """Load the reranking model, or return None if reranking is turned off."""
+    return LocalReranker(settings.rerank_model) if settings.rerank_model else None
 
 
 def open_llm(settings: Settings) -> OpenAICompatibleClient:
@@ -74,7 +80,7 @@ def query(
     """Answer a question from the indexed documents, or show the search results only."""
     settings = Settings()
     llm = None if retrieval_only else open_llm(settings)
-    retriever = HybridRetriever(settings, *open_components(settings))
+    retriever = HybridRetriever(settings, *open_components(settings), open_reranker(settings))
     if llm:
         try:
             answer = answer_question(question, retriever, llm)
@@ -84,6 +90,8 @@ def query(
         typer.echo(f"{answer.text}\n")
         for number, result in enumerate(answer.sources, start=1):
             typer.echo(f"[{number}] {result.chunk.citation}")
+        if answer.unsupported:
+            typer.echo(f"\nNot in the cited passages: {', '.join(answer.unsupported)}")
         return
     results = retriever.search(question)
     if not results:
@@ -115,7 +123,7 @@ def evaluate(
     except (OSError, ValueError) as error:
         raise typer.BadParameter(str(error)) from error
     llm = None if retrieval_only else open_llm(settings)
-    retriever = HybridRetriever(settings, *open_components(settings))
+    retriever = HybridRetriever(settings, *open_components(settings), open_reranker(settings))
 
     searches: list[RetrievalScore] = []
     answers: list[tuple[Question, AnswerScore]] = []
@@ -190,5 +198,5 @@ def serve(port: Annotated[int, typer.Option(help="Port on this computer.")] = 80
     settings = Settings()
     llm = open_llm(settings)
     embedder, vectors, lexical = open_components(settings)
-    retriever = HybridRetriever(settings, embedder, vectors, lexical)
+    retriever = HybridRetriever(settings, embedder, vectors, lexical, open_reranker(settings))
     uvicorn.run(create_app(retriever, lexical, llm), host="127.0.0.1", port=port)

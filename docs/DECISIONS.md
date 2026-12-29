@@ -40,7 +40,7 @@ Short records of the main technical choices, their reasons, and their costs.
 
 ## 5. Display-only chat history first
 
-**Date:** 2026-12-28 | **Status:** Accepted
+**Date:** 2026-12-28 | **Status:** Completed in Phase 6 (see decision 11)
 
 - **Decision:** Phase 4 displays earlier messages but treats each question independently. Phase 6 adds follow-up questions by rewriting them as standalone questions.
 - **Reason:** Basic retrieval should be measured before another LLM step is added.
@@ -81,3 +81,21 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** The query instruction improved the search at no cost. A stricter prompt improved one answer, which is too little evidence, and was about one second slower. Thinking corrected one of five difficult questions and took about 25 seconds per answer. `llama3.1:8b` scored lower.
 - **Rejected:** Retrieving 40 candidates from each index. It recovered one question that was lost again with 60, so the gain is not reliable.
 - **Trade-off:** The known wrong answers remain until the search or the model is improved.
+
+## 10. Local reranking of the search results
+
+**Date:** 2026-12-29 | **Status:** Accepted
+
+- **Decision:** Score all candidates of the hybrid search with `cross-encoder/ms-marco-MiniLM-L6-v2`, and keep the best six. An empty `CAIRIN_RERANK_MODEL` turns this off.
+- **Reason:** On the full corpus it raised the MRR from 0.654 to 0.725 and the automatic answer score from 44 to 49 of 52, for about 150 ms per search. It runs locally and needs no new dependency.
+- **Rejected:** `BAAI/bge-reranker-base`, which was no better on the smaller corpus and took about one second. Retrieving 40 candidates from each index, which found one more question but took 270 ms. Merging the reranked order with the original one, which scored lower.
+- **Trade-off:** Some questions become worse. Without reranking, the question about the API Gateway timeout received an answer; with it, the model declined.
+
+## 11. Follow-ups are rewritten, and the client keeps the history
+
+**Date:** 2026-12-29 | **Status:** Accepted
+
+- **Decision:** The LLM rewrites a follow-up as a standalone question before the search. The chat UI sends the last three answered exchanges with each question.
+- **Reason:** The search needs a complete question. A stateless backend needs no storage, sessions, or cleanup.
+- **Rejected:** Adding the conversation to the answer prompt, which would not improve the search and would use the limited context.
+- **Trade-off:** Each follow-up takes about one more second, and a wrong rewrite leads to a wrong search. The chat UI therefore displays the rewritten question.

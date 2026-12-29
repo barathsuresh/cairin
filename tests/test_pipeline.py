@@ -125,3 +125,20 @@ def test_guide_filter_applies_before_the_result_limit(workspace):
         assert [r.chunk.source for r in search(query, 1)] == ["guide"]
         assert [r.chunk.source for r in search(query, 1, ["other"])] == ["other"]
         assert search(query, 1, ["missing"]) == []
+
+
+def test_reranker_sorts_all_candidates_before_the_limit(workspace):
+    """A candidate below the result limit can still become the first result."""
+
+    class ReverseReranker:
+        """Returns the results in the opposite order."""
+
+        def rerank(self, question, results):
+            """Reverse the results."""
+            return list(reversed(results))
+
+    workspace.settings.final_top_k = 1
+    plain = HybridRetriever(workspace.settings, *workspace.components)
+    reranked = HybridRetriever(workspace.settings, *workspace.components, ReverseReranker())
+    first, last = plain.search("banana xxx")[0], reranked.search("banana xxx")[0]
+    assert {first.chunk.file_path, last.chunk.file_path} == {"one.md", "two.md"}

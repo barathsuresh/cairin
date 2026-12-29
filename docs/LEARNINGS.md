@@ -75,3 +75,12 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** The check required a valid citation, but not any text.
 - **Fix:** A reply without words is now replaced by the abstention message, and a test covers it.
 - **Outcome:** The gap was found because a second model was evaluated. `qwen3:8b` never produced such a reply.
+
+## 9. A correct answer was discarded because of where its citation was
+
+**Date:** 2026-12-29 | **Phase:** 6
+
+- **Issue:** The question about denying requests without HTTPS was declined, although the search ranked the right section first.
+- **Root cause:** The model had answered and cited its source, but wrote the citation on the last line inside a code block. The citation check ignores code, so it found no citation and replaced the answer with the abstention message.
+- **Fix:** Citations alone on the last line of a code block are moved below the block before the check. A test covers it.
+- **Outcome:** Reading the raw reply of the model showed that the refusal came from Cairin and not from the model. Declined answers should be examined at this level before the prompt or the search is changed.

@@ -18,12 +18,15 @@ data/raw/<tier>/<source>
 
 ```text
 React chat UI
-  -> POST /query
+  -> POST /query        the question, the selected guides, and the last 3 answered exchanges
+  -> Rewrite            only for follow-ups: the LLM writes a standalone question
   -> Guide filter       optional; applied inside both searches, before their result limits
   -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
+  -> Reranking          a local cross-encoder scores each candidate against the question
   -> Prompt             best 6 chunks, numbered as sources
   -> LLM                answer from the sources, or abstain
   -> Citation check     remove unknown numbers; renumber the rest in order of appearance
+  -> Support check      list names and numbers that no cited passage contains
   -> React chat UI      answer with source cards
 ```
 
@@ -39,7 +42,13 @@ The model sees numbered passages without file paths, so it cannot invent a path.
 
 The API runs requests in several threads. Searches take turns, because they share the embedding model and the database connection. Calls to the language model can overlap.
 
-The chat UI keeps the conversation in memory only. It does not render HTML or load images from answers and passages.
+The support check looks for exact names and numbers in the cited passages. The chat UI shows a warning that names the missing ones. It can raise a false alarm, for example for a number repeated from the question, so the answer remains visible.
+
+## Follow-up Questions
+
+A question such as "And what is the maximum?" cannot be searched on its own. When a question has a history, the LLM first rewrites it as a standalone question, using the last three exchanges. The rewritten question is used for both the search and the answer, and the chat UI displays it. If the rewrite is empty, has several lines, or is much longer than the original, the original question is used.
+
+The backend does not store conversations. The chat UI sends the history with each question and keeps it in memory only. It does not render HTML or load images from answers and passages.
 
 ## Evaluation
 

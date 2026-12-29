@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     vector_top_k: int = Field(default=20, gt=0)
     bm25_top_k: int = Field(default=20, gt=0)
     final_top_k: int = Field(default=6, gt=0)
+    # Sorts the candidates of both searches again. Leave it empty to skip this step.
+    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
     llm_base_url: str = "https://api.openai.com/v1"
     # SecretStr hides the key when settings are printed or logged.

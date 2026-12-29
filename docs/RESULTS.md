@@ -1,6 +1,93 @@
 # Results
 
-Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated.
+Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. The newest results are first; the later sections are kept as history.
+
+## Final local benchmark (2026-12-29)
+
+Corpus: all Tier 1 and Tier 2 guides, downloaded on 2026-12-28. Hardware: Apple M5 with 16 GB of memory. Model: `qwen3:8b` through Ollama, without its thinking step.
+
+### Corpus and ingestion
+
+| Measure | Tier 1 | Tier 2 | Total |
+|---|---|---|---|
+| Pages | 8,258 | 7,933 | 16,191 |
+| Download time (no failures) | 3 min 48 s | 3 min 10 s | |
+| Files indexed in this run | 6,704 (1,554 were unchanged) | 7,933 | |
+| Chunks added in this run | 54,366 | 67,361 | |
+| Indexing time | 12 min 27 s | 14 min 59 s | |
+
+The index holds 136,527 chunks, of which 7,174 (5.3%) have fewer than 50 tokens. There are 132,520 distinct texts. 12,550 chunks (9.2%) contain an unclosed code fence, which means that they hold part of a split code block. The indexes use 1.7 GB, and the pages 174 MB.
+
+### Question set
+
+60 questions: 52 that the guides answer, and 8 that they do not. 28 of the answerable questions are new and use everyday wording instead of the wording of the documents. The sections were found by scanning the pages, and the answer key was fixed before the first run. These scores cannot be compared with the 30-question evaluation below.
+
+### Search
+
+Scored on the first six results.
+
+| Search | Hits | Recall@6 | MRR |
+|---|---|---|---|
+| Exact words only (BM25) | 36 / 52 | 0.309 | 0.471 |
+| Meaning only | 41 / 52 | 0.402 | 0.618 |
+| Hybrid | 43 / 52 | 0.425 | 0.654 |
+| Hybrid, 40 candidates from each index | 42 / 52 | 0.422 | 0.636 |
+| **Hybrid with reranking (adopted)** | **45 / 52** | **0.478** | **0.725** |
+| Hybrid with reranking, merged with the original order | 44 / 52 | 0.474 | 0.703 |
+| Hybrid with reranking, 40 candidates from each index | 46 / 52 | 0.485 | 0.726 |
+
+Without reranking, a search took a median of 45 ms and at most 86 ms. Reranking added a median of 150 ms, or 270 ms with 40 candidates.
+
+One section in the key is too generous: for the question about API activity without a trail, `view-insights-events.md` describes a different feature. It was not removed after the results were seen, so the reported scores include it.
+
+### Answers
+
+| Measure | Without reranking | With reranking | Final |
+|---|---|---|---|
+| Correct, automatic check | 44 / 52 | 49 / 52 | 50 / 52 |
+| Declined, although answerable | 5 / 52 | 3 / 52 | 2 / 52 |
+| Cites an expected section | 35 / 52 | 39 / 52 | 40 / 52 |
+| Declined, as it should | 7 / 8 | 7 / 8 | 7 / 8 |
+| Names or numbers not in cited passages | 3 / 48 | 4 / 50 | 4 / 51 |
+| Sentences with a citation | 78% | 82% | 81% |
+| Median time per answer | 5.1 s | 5.1 s | 5.3 s |
+
+"Final" adds the correction for citations inside code blocks (see `LEARNINGS.md`, entry 9). Only the answer that it recovered changed. That question was also the one that revealed the error, so the gain is not independent evidence.
+
+Manual review of the 52 final answers to answerable questions, with a strict standard:
+
+| Outcome | Count |
+|---|---|
+| Correct | 44 |
+| Wrong, incomplete, or not supported by the cited passage | 6 |
+| Declined | 2 |
+
+- **HTTPS policy:** The policy lacks the `Principal` element, so it cannot be used as a bucket policy.
+- **HTTPS policy, IAM guide only:** The policy is right, but it was written from memory and cites an unrelated passage. The support check flagged it.
+- **CloudFront without `www`:** The conclusion is right, but the answer suggests a TXT record. That record proves ownership of a domain and does not direct traffic.
+- **Security group replies:** The conclusion is right, but the reason is wrong. Security groups are stateful, so outbound rules do not affect replies.
+- **Network Load Balancer addresses:** The answer says yes, but does not mention Elastic IP addresses and gives an unrelated reason.
+- **Ingress on EKS:** The answer mixes the setup for EKS Auto Mode with the separate load balancer controller.
+- **Declined:** The API Gateway timeout, and API activity without a trail. The search did not place a passage with a clear answer near the top.
+- **Should have been declined:** For creating a Google Kubernetes Engine cluster, the model described how to install the CloudWatch agent on one.
+
+The support check flagged four answers. One was the policy written from memory. The others were false alarms: a parameter name in a correct claim, a number repeated from the question, and the numbers of a list. List numbers are now ignored, which leaves three.
+
+### Follow-up questions
+
+14 trial follow-ups were rewritten in about 0.5 to 1.2 s each. All were judged acceptable by reading them, after one line about comparisons had been added to the instructions. This was an informal check and is not part of `cairin eval`.
+
+### Guide filter
+
+Median and longest time of each search, for 12 questions and 20 results:
+
+| Selected guides | Meaning | Exact words |
+|---|---|---|
+| None (all are searched) | 7 ms / 503 ms | 56 ms / 99 ms |
+| S3 | 30 ms / 456 ms | 46 ms / 193 ms |
+| S3 and IAM | 39 ms / 208 ms | 43 ms / 82 ms |
+| All 12 Tier 1 guides | 155 ms / 1,596 ms | 58 ms / 143 ms |
+| Every guide selected | 725 ms / 2,000 ms | 69 ms / 319 ms |
 
 ## Chunking (2026-12-28)
 

@@ -6,6 +6,7 @@ from threading import Lock
 from cairin.config import Settings
 from cairin.embeddings.base import Embedder
 from cairin.models import SearchResult
+from cairin.retrieval.rerank import Reranker
 from cairin.store.base import VectorStore
 from cairin.store.bm25 import BM25Index
 
@@ -39,13 +40,19 @@ class HybridRetriever:
     """Runs both searches for a question and returns the merged results."""
 
     def __init__(
-        self, settings: Settings, embedder: Embedder, vectors: VectorStore, lexical: BM25Index
+        self,
+        settings: Settings,
+        embedder: Embedder,
+        vectors: VectorStore,
+        lexical: BM25Index,
+        reranker: Reranker | None = None,
     ) -> None:
         """Keep the search components and the configured result limits."""
         self._settings = settings
         self._embedder = embedder
         self._vectors = vectors
         self._lexical = lexical
+        self._reranker = reranker
         self._lock = Lock()
 
     def search(self, question: str, sources: Sequence[str] = ()) -> list[SearchResult]:
@@ -53,12 +60,15 @@ class HybridRetriever:
         Return the most relevant chunks for a question, best first.
 
         `sources` limits the search to the named guides; an empty list means all.
-        Searches run one at a time, because the embedding model and the database
-        connection are shared between the threads of the API.
+        Searches run one at a time, because the models and the database connection
+        are shared between the threads of the API.
         """
         with self._lock:
             by_meaning = self._vectors.search(
                 self._embedder.embed_query(question), self._settings.vector_top_k, sources
             )
             by_words = self._lexical.search(question, self._settings.bm25_top_k, sources)
-        return reciprocal_rank_fusion([by_meaning, by_words])[: self._settings.final_top_k]
+            results = reciprocal_rank_fusion([by_meaning, by_words])
+            if self._reranker:
+                results = self._reranker.rerank(question, results)
+        return results[: self._settings.final_top_k]

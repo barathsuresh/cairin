@@ -10,6 +10,27 @@ from cairin.retrieval.hybrid import HybridRetriever
 
 # Matches code first, so that an index such as items[0] is not read as a citation.
 CODE_OR_CITATION = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|( *)\[(\d+(?:, *\d+)*)\]", re.DOTALL)
+# A line with only citations at the end of a code block, before the closing fence.
+CITATION_IN_BLOCK = re.compile(r"\n[ \t]*((?:\[\d+(?:, *\d+)*\][ \t]*)+)(\n[ \t]*```)(?=\s|\Z)")
+CITATION = re.compile(r"\[\d+\]")
+LIST_NUMBER = re.compile(r"^[ \t]*\d+[.)][ \t]", re.MULTILINE)
+# Inline code, names such as s3:GetObject, and numbers.
+EXACT_TERM = re.compile(
+    r"`([^`\n]+)`|\b([A-Za-z][\w-]*:[A-Za-z]\w*)|(?<![\w.])(\d[\d,.]*\d|\d)(?!\w)"
+)
+
+
+def unsupported_terms(text: str, sources: Sequence[SearchResult]) -> list[str]:
+    """
+    Return the exact names and numbers in an answer that no cited passage contains.
+
+    Such a term is a sign that the model used its memory. It is not proof,
+    because a passage can state the same fact in another form.
+    """
+    passages = "\n".join(result.chunk.text for result in sources).replace("`", "").lower()
+    claims = LIST_NUMBER.sub("", CITATION.sub("", text))
+    terms = ("".join(groups).strip() for groups in EXACT_TERM.findall(claims))
+    return [term for term in dict.fromkeys(terms) if term and term.lower() not in passages]
 
 
 def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
@@ -33,11 +54,14 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
         markers = "".join(f"[{cited.index(number) + 1}]" for number in valid)
         return space + markers if markers else ""
 
+    # Models sometimes cite a code example inside its block, where it would be read as code.
+    text = CITATION_IN_BLOCK.sub(r"\2\n\n\1", text)
     checked = CODE_OR_CITATION.sub(renumber, text).strip()
     # Some models reply with citation numbers but no words, which is not an answer.
     if not cited or not re.search(r"[^\W\d_]", checked):
         return Answer(ABSTENTION, [])
-    return Answer(checked, [results[number - 1] for number in cited])
+    sources = [results[number - 1] for number in cited]
+    return Answer(checked, sources, unsupported_terms(checked, sources))
 
 
 def answer_question(

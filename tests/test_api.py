@@ -18,6 +18,7 @@ class FakeSearch:
 
     def search(self, question, sources=()):
         """Return the chunk."""
+        self.question = question
         self.sources = sources
         return [SearchResult(CHUNK, 0.5)]
 
@@ -57,7 +58,9 @@ def test_query_returns_the_answer_and_source_cards(service):
     response = client.post("/query", json={"question": " Why? ", "sources": ["guide"]})
     assert search.sources == ["guide"]
     assert response.json() == {
+        "question": "Why?",
         "text": "Yes [1].",
+        "unsupported": [],
         "sources": [
             {
                 "source": "guide",
@@ -69,6 +72,15 @@ def test_query_returns_the_answer_and_source_cards(service):
             }
         ],
     }
+
+
+def test_follow_up_is_rewritten_before_the_search(service):
+    """The rewritten question is searched and returned, so that the user can check it."""
+    client, search, llm = service
+    llm.reply = "What is the limit of S3? [1]"
+    history = [{"question": "What is S3?", "answer": "Storage."}]
+    response = client.post("/query", json={"question": "Its limit?", "history": history})
+    assert search.question == response.json()["question"] == llm.reply
 
 
 @pytest.mark.parametrize("question", ["", "   ", "x" * 2001])

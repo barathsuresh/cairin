@@ -16,8 +16,8 @@ function describe(error: unknown): string {
  * The question field starts in the center and moves to the bottom after the
  * first question.
  *
- * The conversation is kept only in memory and is not sent to the backend, so
- * each question is independent. Phase 6 adds follow-up questions.
+ * The conversation is kept only in memory. The most recent messages are sent
+ * with each question, so that the backend can understand a follow-up.
  */
 export function App() {
   const [guides, setGuides] = useState<Guide[]>();
@@ -51,15 +51,19 @@ export function App() {
   /** Request an answer and store the outcome in its place in the conversation. */
   async function run(exchange: Exchange) {
     const pending = { ...exchange, answer: undefined, error: undefined };
+    // An exchange that is no longer listed is ignored, because a new chat was started.
     const store = (next: Exchange) =>
-      setExchanges((all) =>
-        all.some((item) => item.id === next.id)
-          ? all.map((item) => (item.id === next.id ? next : item))
-          : [...all, next],
-      );
-    store(pending);
+      setExchanges((all) => all.map((item) => (item.id === next.id ? next : item)));
+    const position = exchanges.findIndex((item) => item.id === exchange.id);
+    const earlier = position < 0 ? exchanges : exchanges.slice(0, position);
+    const history = earlier
+      .flatMap(({ answer }) => (answer ? [{ question: answer.question, answer: answer.text }] : []))
+      .slice(-3);
+    if (position < 0) setExchanges([...exchanges, pending]);
+    else store(pending);
     try {
-      store({ ...pending, answer: await askQuestion(exchange.question, exchange.sources) });
+      const answer = await askQuestion(exchange.question, exchange.sources, history);
+      store({ ...pending, answer });
       if (!guides) loadGuides();
     } catch (error) {
       store({ ...pending, error: describe(error) });
@@ -87,6 +91,17 @@ export function App() {
     <div className="layout">
       <aside>
         <h1>Cairin</h1>
+        <button
+          type="button"
+          className="quiet new-chat"
+          disabled={exchanges.length === 0}
+          onClick={() => {
+            setExchanges([]);
+            setOpen(undefined);
+          }}
+        >
+          New chat
+        </button>
         <details open={window.matchMedia("(min-width: 48rem)").matches}>
           <summary>Guides</summary>
           {guides && guides.length > 0 && (
@@ -134,10 +149,7 @@ export function App() {
               </div>
             ))}
           </div>
-          <div className="dock">
-            {composer}
-            <p className="note">Each question is answered on its own, without the earlier ones.</p>
-          </div>
+          <div className="dock">{composer}</div>
         </main>
       )}
       {open && source && (

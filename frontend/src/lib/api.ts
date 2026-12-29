@@ -22,11 +22,21 @@ export interface Source {
  * An answer and its sources.
  *
  * The citation [n] in the text refers to the nth source. The list is empty
- * when the documents do not contain the answer.
+ * when the documents do not contain the answer. `question` is the question that
+ * was searched, which differs from the original for a follow-up. `unsupported`
+ * lists names and numbers that no cited passage contains.
  */
 export interface Answer {
+  question: string;
   text: string;
   sources: Source[];
+  unsupported: string[];
+}
+
+/** An earlier question and its answer, which give a follow-up its context. */
+export interface Message {
+  question: string;
+  answer: string;
 }
 
 /** A failed request, with a message that can be shown to the user. */
@@ -62,11 +72,16 @@ export async function fetchGuides(): Promise<Guide[]> {
  * Send a question to the backend and return the cited answer.
  *
  * `sources` limits the search to the named guides; an empty list searches all.
+ * `history` holds the earlier messages, oldest first.
  */
-export function askQuestion(question: string, sources: string[]): Promise<Answer> {
+export function askQuestion(
+  question: string,
+  sources: string[],
+  history: Message[],
+): Promise<Answer> {
   return request<Answer>("/query", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, sources }),
+    body: JSON.stringify({ question, sources, history }),
   });
 }

@@ -9,7 +9,6 @@ from cairin.eval.metrics import (
     citation_coverage,
     score_answer,
     score_retrieval,
-    unsupported_terms,
 )
 from cairin.models import Answer, Chunk, SearchResult
 
@@ -66,22 +65,13 @@ def test_citation_coverage(text, coverage):
     assert citation_coverage(text) == coverage
 
 
-def test_unsupported_terms():
-    """Exact names and numbers are compared with the cited passages, but citations are not."""
-    answer = Answer(
-        "Use `aws:SecureTransport` with s3:GetObject, up to 10,000 or 77 parts [1].",
-        [result("A", "Allow `s3:GetObject` for 10,000 parts")],
-    )
-    assert unsupported_terms(answer) == ["aws:SecureTransport", "77"]
-
-
 def test_answer_score():
     """An answer must contain the fact, and a question without an answer must be declined."""
-    good = Answer("It is 5 GB [1].", [result("A", "5 GB")])
+    good = Answer("It is 5 GB [1].", [result("A", "5 GB")], ["x"])
     declined = Answer("Not found.", [])
 
     score = score_answer(question("A", answer="5 GB"), good)
-    assert (score.correct, score.cites_expected, score.unsupported) == (True, True, [])
+    assert (score.correct, score.cites_expected, score.unsupported) == (True, True, ["x"])
     assert not score_answer(question("B", answer="6 GB"), good).correct
     assert not score_answer(question("B", answer="5 GB"), good).cites_expected
     assert not score_answer(question("A", answer="found"), declined).correct

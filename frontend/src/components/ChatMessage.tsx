@@ -45,9 +45,20 @@ export function ChatMessage({ exchange, busy, openSource, onOpenSource, onRetry 
           </div>
         )}
         {answer && (
-          <div className="prose">
-            <MarkdownText text={linkCitations(answer.text)} onCite={onOpenSource} />
-          </div>
+          <>
+            {answer.question !== question && (
+              <p className="note">Searched for: {answer.question}</p>
+            )}
+            <div className="prose">
+              <MarkdownText text={linkCitations(answer.text)} onCite={onOpenSource} />
+            </div>
+            {answer.unsupported.length > 0 && (
+              <p className="warning">
+                Not found in the cited passages: {answer.unsupported.join(", ")}. Check this before
+                you use it.
+              </p>
+            )}
+          </>
         )}
       </div>
       {answer?.sources.length === 0 && (

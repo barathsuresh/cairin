@@ -5,14 +5,10 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from cairin.eval.dataset import Question, Section
+from cairin.generation.answer import CITATION
 from cairin.models import Answer, SearchResult
 
 FENCED_CODE = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
-CITATION = re.compile(r"\[\d+\]")
-# Inline code, names such as s3:GetObject, and numbers.
-EXACT_TERM = re.compile(
-    r"`([^`\n]+)`|\b([A-Za-z][\w-]*:[A-Za-z]\w*)|(?<![\w.])(\d[\d,.]*\d|\d)(?!\w)"
-)
 
 
 @dataclass(frozen=True)
@@ -85,14 +81,6 @@ def citation_coverage(text: str) -> float:
     return average(bool(CITATION.search(sentence)) for sentence in sentences)
 
 
-def unsupported_terms(answer: Answer) -> list[str]:
-    """Return the exact names and numbers in an answer that no cited passage contains."""
-    passages = "\n".join(result.chunk.text for result in answer.sources).replace("`", "").lower()
-    text = CITATION.sub("", answer.text)
-    terms = ("".join(groups).strip() for groups in EXACT_TERM.findall(text))
-    return [term for term in dict.fromkeys(terms) if term and term.lower() not in passages]
-
-
 def score_answer(question: Question, answer: Answer) -> AnswerScore:
     """Check one answer against the answer key and against its own sources."""
     answered = bool(answer.sources)
@@ -106,7 +94,7 @@ def score_answer(question: Question, answer: Answer) -> AnswerScore:
         correct=correct,
         cites_expected=not cited.isdisjoint(question.expected),
         coverage=citation_coverage(answer.text) if answered else 0.0,
-        unsupported=unsupported_terms(answer) if answered else [],
+        unsupported=answer.unsupported,
     )
 
 

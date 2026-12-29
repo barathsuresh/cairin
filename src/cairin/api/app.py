@@ -11,6 +11,7 @@ from cairin.generation.answer import answer_question
 from cairin.generation.base import LLMClient, LLMError
 from cairin.models import SearchResult
 from cairin.retrieval.hybrid import HybridRetriever
+from cairin.retrieval.rewrite import Turn, rewrite_question
 from cairin.store.bm25 import BM25Index
 
 logger = logging.getLogger(__name__)
@@ -33,13 +34,26 @@ class Health(BaseModel):
     guides: list[Guide]
 
 
+class Message(BaseModel):
+    """An earlier question of the conversation, with its answer."""
+
+    question: str = Field(max_length=2000)
+    answer: str = Field(max_length=20_000)
+
+
 class QueryRequest(BaseModel):
-    """A question, and the guides to search. An empty list searches all guides."""
+    """
+    A question, and the guides to search. An empty list searches all guides.
+
+    `history` holds the earlier messages, oldest first, so that a follow-up
+    question can be understood. The service itself does not store conversations.
+    """
 
     question: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
     ]
     sources: list[str] = Field(default=[], max_length=100)
+    history: list[Message] = Field(default=[], max_length=20)
 
 
 class SourceCard(BaseModel):
@@ -71,11 +85,15 @@ class QueryResponse(BaseModel):
     An answer and its sources.
 
     The citation [n] in the text refers to the nth source. The list is empty
-    when the documents do not contain the answer.
+    when the documents do not contain the answer. `question` is the question that
+    was searched, which differs from the original for a follow-up. `unsupported`
+    lists names and numbers that no cited passage contains.
     """
 
+    question: str
     text: str
     sources: list[SourceCard]
+    unsupported: list[str]
 
 
 def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -> FastAPI:
@@ -103,12 +121,17 @@ def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -
     def query(request: QueryRequest) -> QueryResponse:
         """Answer a question. Return HTTP 502 if the language model fails."""
         try:
-            answer = answer_question(request.question, retriever, llm, request.sources)
+            history = [Turn(message.question, message.answer) for message in request.history]
+            question = rewrite_question(request.question, history, llm)
+            answer = answer_question(question, retriever, llm, request.sources)
         except LLMError as error:
             logger.warning("%s Cause: %r", error, error.__cause__)
             raise HTTPException(502, str(error)) from error
         return QueryResponse(
-            text=answer.text, sources=[SourceCard.from_result(result) for result in answer.sources]
+            question=question,
+            text=answer.text,
+            sources=[SourceCard.from_result(result) for result in answer.sources],
+            unsupported=answer.unsupported,
         )
 
     return app

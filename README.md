@@ -6,7 +6,7 @@ The engine works with any document collection. The first one is the current AWS 
 
 ## Status
 
-Cairin is under development. Documents can be indexed, and questions can be answered from the command line or in a local chat interface. In the first evaluation, most but not all answers were correct (see the [results](docs/RESULTS.md)), so check the cited passages. See the [changelog](docs/CHANGELOG.md) for progress.
+Cairin is under development. Documents can be indexed, and questions can be answered from the command line or in a local chat interface. In the latest evaluation, most but not all answers were correct (see the [results](docs/RESULTS.md)), so check the cited passages. See the [changelog](docs/CHANGELOG.md) for progress.
 
 ## Setup
 
@@ -15,7 +15,7 @@ Cairin requires Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and Node
 ```bash
 uv sync                                            # Install dependencies
 cp .env.example .env                               # Create a local configuration
-uv run python scripts/fetch_data.py tier1 s3 iam   # Download two AWS guides
+uv run python scripts/fetch_data.py tier1 s3 iam   # Download two AWS guides to start
 ```
 
 Then index the documents and search them:
@@ -25,9 +25,9 @@ uv run cairin ingest --tier tier1
 uv run cairin query "How many parts can an S3 multipart upload have?" --retrieval-only
 ```
 
-The first ingestion also downloads the embedding model. Later runs process only new, changed, and deleted files.
+The first ingestion also downloads the embedding model, and the first search downloads the reranking model. Later ingestion runs process only new, changed, and deleted files.
 
-To download every guide in a tier, omit the guide names. Add `--refresh` to replace existing pages with their latest versions. Downloaded documentation belongs to AWS and is not part of this repository.
+To download every guide in a tier, omit the guide names. The full Tier 1 and Tier 2 corpus has about 16,200 pages; indexing it took about half an hour on an Apple M5 and uses 1.7 GB of disk space. Add `--refresh` to replace existing pages with their latest versions. Downloaded documentation belongs to AWS and is not part of this repository.
 
 ## Answers
 
@@ -39,7 +39,7 @@ CAIRIN_LLM_MODEL=qwen3:8b
 CAIRIN_LLM_REASONING_EFFORT=none
 ```
 
-With a hosted model, the question and the retrieved passages are sent to its provider.
+With a hosted model, the question, the recent conversation, and the retrieved passages are sent to its provider.
 
 Ask from the command line, or start the backend and the chat interface in two terminals:
 
@@ -50,6 +50,8 @@ uv run cairin serve                            # Backend, http://localhost:8000
 cd frontend && npm install && npm run dev      # Chat interface, http://localhost:5173
 ```
 
+The chat interface understands follow-up questions and shows the question that it searched for. A warning appears when an answer contains a name or number that its cited passages do not.
+
 Restart the backend after ingesting documents.
 
 ## Evaluation
@@ -59,7 +61,7 @@ uv run cairin eval                     # Score the search and the answers
 uv run cairin eval --retrieval-only    # Score the search only
 ```
 
-The questions are in `data/eval/golden.jsonl`. They require the S3 and IAM guides.
+The questions are in `data/eval/golden.jsonl`. They require all Tier 1 and Tier 2 guides.
 
 ## Development
 

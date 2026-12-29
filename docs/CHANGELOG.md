@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 6: Full Corpus, Follow-ups, and Reranking (2026-12-29, `dev`)
+
+- Indexed all Tier 1 and Tier 2 guides (16,191 pages, 136,527 chunks).
+- Extended the question set to 60 questions and recorded the final local benchmark.
+- Added local reranking of the search results, after the evaluation showed that it helps.
+- Added follow-up questions, which are rewritten as standalone questions before the search.
+- Added a warning for names and numbers that the cited passages do not contain, and a "New chat" button.
+- Corrected the loss of answers whose only citation was inside a code block.
+
 ## Phase 5: Evaluation (2026-12-28, `dev`)
 
 - Added the `cairin eval` command, which scores the search and the answers.

@@ -70,6 +70,14 @@ def test_reply_without_valid_citation_becomes_an_abstention(reply):
     assert (answer.text, answer.sources) == (ABSTENTION, [])
 
 
+def test_citation_at_the_end_of_a_code_block_is_kept():
+    """A model may cite an example inside its block. The answer must not be lost."""
+    answer = check_citations('Use this:\n```json\n{"a": [1]}\n[2]\n```', RESULTS)
+
+    assert answer.text == 'Use this:\n```json\n{"a": [1]}\n```\n\n[1]'
+    assert answer.sources == [RESULTS[1]]
+
+
 def test_question_is_searched_then_answered():
     """The guide filter reaches the search, and the cited source is returned."""
     retriever, llm = FakeRetriever(RESULTS), FakeLLM()
@@ -83,3 +91,21 @@ def test_model_is_not_called_without_results():
     llm = FakeLLM()
     assert answer_question("Why?", FakeRetriever([]), llm).text == ABSTENTION
     assert not llm.prompts
+
+
+def test_names_and_numbers_without_support_are_reported():
+    """Exact terms are compared with the cited passages only, and citations are not numbers."""
+    passage = Chunk(
+        "x", "x", "h", "Allow `s3:GetObject` for 10,000 parts", "s", "t", "x.md", "T", 1
+    )
+    results = [SearchResult(passage, 1), RESULTS[0]]
+    answer = check_citations(
+        "Use `aws:SecureTransport` with s3:GetObject, up to 10,000 or 77 parts [1].", results
+    )
+    assert answer.unsupported == ["aws:SecureTransport", "77"]
+
+
+def test_list_numbers_are_not_reported():
+    """The numbering of steps is not a claim, but a number inside a step is."""
+    answer = check_citations("1. Wait 77 days [1].\n2. Retry [1].\n3) Stop [1].", RESULTS)
+    assert answer.unsupported == ["77"]
