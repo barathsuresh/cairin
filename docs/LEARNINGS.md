@@ -57,3 +57,21 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** SQLite used the list of allowed chunks to drive the search, and so searched the text index once for every chunk. The query plan showed this.
 - **Fix:** One plus sign (`+rowid IN ...`) prevents that plan. SQLite now searches the text index once and then checks each match against the list.
 - **Outcome:** The slowest test question fell from about 16,800 ms to 12 ms, with identical results. The unit tests had passed, because their index contains only a few chunks; measuring on the real index found the problem.
+
+## 7. Automatic scores hid wrong answers
+
+**Date:** 2026-12-28 | **Phase:** 5
+
+- **Issue:** The automatic check rated 23 of 24 answers as correct in the baseline. Reading them showed that only 21 were.
+- **Root cause:** The check looks for an expected fact. An answer can contain that fact and still include a wrong claim, or come from the model's memory instead of the documents.
+- **Fix:** The evaluation prints every answer for review. It also reports exact names and numbers that no cited passage contains.
+- **Outcome:** The additional check identified the answer that was written from memory. The other wrong answer was found only by reading, so automatic scores are reported together with a manual count.
+
+## 8. A second model revealed a gap in the citation check
+
+**Date:** 2026-12-28 | **Phase:** 5
+
+- **Issue:** `llama3.1:8b` replied to one question with only "[1] [2]", and this was accepted as an answer.
+- **Root cause:** The check required a valid citation, but not any text.
+- **Fix:** A reply without words is now replaced by the abstention message, and a test covers it.
+- **Outcome:** The gap was found because a second model was evaluated. `qwen3:8b` never produced such a reply.

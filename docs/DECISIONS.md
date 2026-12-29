@@ -72,3 +72,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Every answer must be traceable to the documents.
 - **Rejected:** Showing the reply with a warning, which would still present an unsupported answer.
 - **Trade-off:** A correct answer is lost when the model forgets to cite it.
+
+## 9. Keep the prompt and the model after the first evaluation
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Keep the current prompt and `qwen3:8b` without its thinking step for development. Adopt the query instruction.
+- **Reason:** The query instruction improved the search at no cost. A stricter prompt improved one answer, which is too little evidence, and was about one second slower. Thinking corrected one of five difficult questions and took about 25 seconds per answer. `llama3.1:8b` scored lower.
+- **Rejected:** Retrieving 40 candidates from each index. It recovered one question that was lost again with 60, so the gain is not reliable.
+- **Trade-off:** The known wrong answers remain until the search or the model is improved.

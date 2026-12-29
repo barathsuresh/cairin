@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 5: Evaluation (2026-12-28, `dev`)
+
+- Added the `cairin eval` command, which scores the search and the answers.
+- Extended the question set from 10 to 30, including six questions that the documents cannot answer.
+- Recorded the first baseline, and compared search variants, prompts, and models.
+- Adopted the query instruction recommended for the embedding model.
+- Replies that contain only citation numbers are now treated as abstentions.
+
 ## Phase 4: Answers, API, and Chat UI (2026-12-28, `dev`)
 
 - Added a client for OpenAI-compatible language models, tested locally with Ollama and `qwen3:8b`.

@@ -129,6 +129,7 @@ cairin/
     ├── test_hybrid.py
     ├── test_prompts.py       # Includes the citation check
     ├── test_llm.py
+    ├── test_eval.py
     └── test_api.py
 ```
 
@@ -188,6 +189,7 @@ CAIRIN_CHUNK_OVERLAP=60        # overlap tokens between consecutive chunks
 
 # Embeddings
 CAIRIN_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+CAIRIN_QUERY_INSTRUCTION=Represent this sentence for searching relevant passages:
 
 # Retrieval
 CAIRIN_VECTOR_TOP_K=20

@@ -18,7 +18,8 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
 
     Citations are renumbered in order of appearance, so that [1] is always the
     first source of the answer. A reply without any valid citation cannot be
-    traced to the documents, so it is replaced by the abstention message.
+    traced to the documents, so it is replaced by the abstention message, as is
+    a reply that consists only of citations.
     """
     cited: list[int] = []
 
@@ -33,7 +34,8 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
         return space + markers if markers else ""
 
     checked = CODE_OR_CITATION.sub(renumber, text).strip()
-    if not cited:
+    # Some models reply with citation numbers but no words, which is not an answer.
+    if not cited or not re.search(r"[^\W\d_]", checked):
         return Answer(ABSTENTION, [])
     return Answer(checked, [results[number - 1] for number in cited])
 
@@ -44,10 +46,19 @@ def answer_question(
     """
     Search the documents and write a cited answer.
 
-    `sources` limits the search to the named guides. The model is not called
-    when nothing was found. Raises LLMError if the model fails.
+    `sources` limits the search to the named guides. Raises LLMError if the
+    model fails.
     """
-    results = retriever.search(question, sources)
+    return write_answer(question, retriever.search(question, sources), llm)
+
+
+def write_answer(question: str, results: Sequence[SearchResult], llm: LLMClient) -> Answer:
+    """
+    Write a cited answer from search results.
+
+    The model is not called when there are no results. Raises LLMError if the
+    model fails.
+    """
     if not results:
         return Answer(ABSTENTION, [])
     return check_citations(

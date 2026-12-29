@@ -41,6 +41,12 @@ The API runs requests in several threads. Searches take turns, because they shar
 
 The chat UI keeps the conversation in memory only. It does not render HTML or load images from answers and passages.
 
+## Evaluation
+
+Each question lists every section that answers it, a pattern that a correct answer must contain, and an optional guide filter. Sections are used instead of chunk IDs, so the questions remain valid when the chunk settings change. `cairin eval` uses the same search, prompt, and citation check as the API.
+
+The automatic checks can miss a wrong answer. The command therefore prints every answer for review.
+
 ## Boundaries
 
 - The embedder, vector store, and LLM client sit behind small protocols, so the cloud deployment can replace them.

@@ -6,7 +6,7 @@ The engine works with any document collection. The first one is the current AWS 
 
 ## Status
 
-Cairin is under development. Documents can be indexed, and questions can be answered from the command line or in a local chat interface. Answer quality has not been evaluated yet, so check the cited passages. See the [changelog](docs/CHANGELOG.md) for progress.
+Cairin is under development. Documents can be indexed, and questions can be answered from the command line or in a local chat interface. In the first evaluation, most but not all answers were correct (see the [results](docs/RESULTS.md)), so check the cited passages. See the [changelog](docs/CHANGELOG.md) for progress.
 
 ## Setup
 
@@ -51,6 +51,15 @@ cd frontend && npm install && npm run dev      # Chat interface, http://localhos
 ```
 
 Restart the backend after ingesting documents.
+
+## Evaluation
+
+```bash
+uv run cairin eval                     # Score the search and the answers
+uv run cairin eval --retrieval-only    # Score the search only
+```
+
+The questions are in `data/eval/golden.jsonl`. They require the S3 and IAM guides.
 
 ## Development
 

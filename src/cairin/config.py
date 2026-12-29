@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=60, ge=0)
 
     embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Placed before each question, as the authors of the default model recommend.
+    # Another model may need a different text, or none.
+    query_instruction: str = "Represent this sentence for searching relevant passages:"
 
     vector_top_k: int = Field(default=20, gt=0)
     bm25_top_k: int = Field(default=20, gt=0)

@@ -1,6 +1,10 @@
 """Command-line interface."""
 
 import logging
+import statistics
+import textwrap
+import time
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -8,7 +12,15 @@ import typer
 from cairin.chunking.splitter import load_token_counter
 from cairin.config import Settings
 from cairin.embeddings.providers import LocalEmbedder
-from cairin.generation.answer import answer_question
+from cairin.eval.dataset import Question, load_questions
+from cairin.eval.metrics import (
+    AnswerScore,
+    RetrievalScore,
+    average,
+    score_answer,
+    score_retrieval,
+)
+from cairin.generation.answer import answer_question, write_answer
 from cairin.generation.base import LLMError, OpenAICompatibleClient
 from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
@@ -20,7 +32,7 @@ app = typer.Typer(help="Answer questions from a document collection, with cited 
 
 def open_components(settings: Settings) -> tuple[LocalEmbedder, ChromaStore, BM25Index]:
     """Load the embedding model and open both search indexes."""
-    embedder = LocalEmbedder(settings.embedding_model)
+    embedder = LocalEmbedder(settings.embedding_model, settings.query_instruction)
     vectors = ChromaStore(settings.index_dir / "chroma", settings.embedding_model)
     return embedder, vectors, BM25Index(settings.index_dir / "lexical.db")
 
@@ -79,6 +91,89 @@ def query(
     for number, result in enumerate(results, start=1):
         preview = " ".join(result.chunk.text.removeprefix(result.chunk.heading).split())[:300]
         typer.echo(f"{number}. {result.chunk.citation}  score={result.score:.4f}\n   {preview}\n")
+
+
+@app.command("eval")
+def evaluate(
+    dataset: Annotated[Path, typer.Option(help="File with one question per line.")] = Path(
+        "data/eval/golden.jsonl"
+    ),
+    retrieval_only: Annotated[
+        bool, typer.Option("--retrieval-only", help="Score the search without writing answers.")
+    ] = False,
+) -> None:
+    """
+    Score the search and the answers against a set of questions.
+
+    Every answer is printed, because the automatic checks cannot decide whether
+    a passage really supports a claim. A question on which the model fails
+    counts as neither correct nor answered.
+    """
+    settings = Settings()
+    try:
+        questions = load_questions(dataset)
+    except (OSError, ValueError) as error:
+        raise typer.BadParameter(str(error)) from error
+    llm = None if retrieval_only else open_llm(settings)
+    retriever = HybridRetriever(settings, *open_components(settings))
+
+    searches: list[RetrievalScore] = []
+    answers: list[tuple[Question, AnswerScore]] = []
+    seconds: list[float] = []
+    failures = 0
+    for number, item in enumerate(questions, start=1):
+        typer.echo(f"\n{number}. {item.question}")
+        results = retriever.search(item.question, item.sources)
+        if item.expected:
+            searches.append(score_retrieval(item, results))
+            rank = searches[-1].reciprocal_rank
+            typer.echo(f"   search: {f'correct at {round(1 / rank)}' if rank else 'missed'}")
+        if not llm:
+            continue
+        start = time.perf_counter()
+        try:
+            answer = write_answer(item.question, results, llm)
+        except LLMError as error:
+            failures += 1
+            answers.append((item, AnswerScore(False, False, False, 0.0, [])))
+            typer.echo(f"   failed: {error}")
+            continue
+        seconds.append(time.perf_counter() - start)
+        score = score_answer(item, answer)
+        answers.append((item, score))
+        typer.echo(
+            f"   answer: {'correct' if score.correct else 'WRONG'}, "
+            f"expected source cited: {'yes' if score.cites_expected else 'no'}, "
+            f"not in cited passages: {', '.join(score.unsupported) or 'none'}\n"
+        )
+        typer.echo(textwrap.indent(answer.text, "   | "))
+        for position, source in enumerate(answer.sources, start=1):
+            typer.echo(f"   [{position}] {source.chunk.citation}")
+
+    typer.echo(f"\nSearch, {len(searches)} questions, first {settings.final_top_k} results")
+    typer.echo(f"  Hit rate          {average(score.hit for score in searches):.3f}")
+    typer.echo(f"  Recall            {average(score.recall for score in searches):.3f}")
+    typer.echo(f"  MRR               {average(score.reciprocal_rank for score in searches):.3f}")
+    if not llm:
+        return
+    answerable = [score for item, score in answers if item.expected]
+    unanswerable = [score for item, score in answers if not item.expected]
+    given = [score for _, score in answers if score.answered]
+    typer.echo(f"\nAnswers, {settings.llm_model}")
+    for label, scores, passed in [
+        ("Correct", answerable, lambda score: score.correct),
+        ("Declined, although answerable", answerable, lambda score: not score.answered),
+        ("Cites an expected section", answerable, lambda score: score.cites_expected),
+        ("Declined, as it should", unanswerable, lambda score: score.correct),
+        ("Names or numbers not in cited passages", given, lambda score: bool(score.unsupported)),
+    ]:
+        typer.echo(f"  {label:<40}{sum(map(passed, scores))} / {len(scores)}")
+    coverage = average(score.coverage for score in given)
+    typer.echo(f"  {'Sentences with a citation':<40}{coverage:.0%}")
+    if seconds:
+        typer.echo(f"  {'Median time':<40}{statistics.median(seconds):.1f} s")
+    if failures:
+        typer.echo(f"  {'Model failures':<40}{failures}")
 
 
 @app.command()

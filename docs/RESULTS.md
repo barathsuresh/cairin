@@ -58,7 +58,7 @@ Exact-word search on the same index, with both guides selected, before and after
 
 ## Answers: first trial (2026-12-28)
 
-This was an informal check, not an evaluation. The first full baseline is planned for Phase 5. Model: `qwen3:8b` through Ollama on an Apple M5 with 16 GB of memory, with the thinking step turned off.
+This was an informal check before the evaluation below. Model: `qwen3:8b` through Ollama on an Apple M5 with 16 GB of memory, with the thinking step turned off.
 
 Eight questions were sent with a trial script and a draft of the prompt:
 
@@ -73,3 +73,50 @@ Two answers cited a real page that did not support the claim, one in this trial 
 
 - "How does SSE-KMS differ from SSE-S3?" The answer said that SSE-KMS can use dual-layer encryption. The cited page describes that as a separate option.
 - "How do I write a bucket policy that denies requests without HTTPS?", with only the IAM guide selected. None of the six passages mentioned the condition key that the answer used, so the model should have declined. Without the filter, the correct S3 page is the first result.
+
+## First evaluation (2026-12-28)
+
+30 questions from `data/eval/golden.jsonl`: 24 that the S3 and IAM guides answer, and 6 that they do not. Corpus: 14,800 chunks. The sections were chosen by scanning the pages for each fact, not by using the search, and the answer key was fixed before the first run. The ten earlier questions are included, so these scores cannot be compared with the first check above.
+
+### Search
+
+Scored on the first six results. Recall is the share of all listed sections that were found. It cannot reach 1 for questions with more than six valid sections.
+
+| Search | Hits | Recall@6 | MRR |
+|---|---|---|---|
+| Exact words only (BM25) | 19 / 24 | 0.569 | 0.590 |
+| Meaning only | 21 / 24 | 0.624 | 0.694 |
+| Hybrid (baseline) | 22 / 24 | 0.662 | 0.772 |
+| Meaning only, with the query instruction | 21 / 24 | 0.652 | 0.785 |
+| **Hybrid, with the query instruction (adopted)** | **22 / 24** | **0.697** | **0.800** |
+
+### Answers
+
+Automatic checks. "Cites an expected section" is strict: two correct answers cited valid sections that the key does not list. The key was not changed after seeing this.
+
+| Measure | Baseline | Query instruction (adopted) | Stricter prompt | `llama3.1:8b` |
+|---|---|---|---|---|
+| Correct, automatic check | 23 / 24 | 22 / 24 | 22 / 24 | 20 / 24 |
+| Declined, although answerable | 0 / 24 | 1 / 24 | 1 / 24 | 2 / 24 |
+| Cites an expected section | 19 / 24 | 19 / 24 | 18 / 24 | 19 / 24 |
+| Declined, as it should | 5 / 6 | 4 / 6 | 4 / 6 | 5 / 6 |
+| Names or numbers not in cited passages | 1 / 25 | 0 / 25 | 0 / 25 | 0 / 23 |
+| Sentences with a citation | 73% | 82% | 76% | 76% |
+| Median time per answer | 4.6 s | 4.1 s | 5.2 s | 4.4 s |
+
+The first three columns use `qwen3:8b` without its thinking step. The last three columns use the query instruction.
+
+Manual review of the 24 answerable questions:
+
+| Outcome | Baseline | Query instruction (adopted) |
+|---|---|---|
+| Correct | 21 | 21 |
+| Wrong or partly wrong | 3 | 2 |
+| Declined | 0 | 1 |
+
+- **MFA delete:** Both models said that an authorized IAM user can delete a version, although the first search result says that only the root user can. They used a general passage that does not mention MFA delete.
+- **SSE-KMS and SSE-S3:** The search missed the best section, and the answer described dual-layer encryption as part of SSE-KMS.
+- **HTTPS policy, IAM guide only:** The search missed the right section. The baseline wrote a policy from memory, for the bucket but not its objects. With the query instruction, the model declined.
+- **Questions to decline:** The model gave the limit of S3 Object Lambda for a question about Lambda, and based advice about DynamoDB on a sample script in the IAM guide.
+
+With its thinking step, `qwen3:8b` corrected one of the five most difficult questions (DynamoDB) and took a median of 25.5 s per answer.

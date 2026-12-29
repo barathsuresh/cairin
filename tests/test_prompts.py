@@ -61,7 +61,9 @@ def test_citations_are_checked_and_renumbered(reply, text, files):
     assert [source.chunk.file_path for source in answer.sources] == files
 
 
-@pytest.mark.parametrize("reply", ["A claim.", "A claim [9].", "Only code `x[1]`.", ABSTENTION])
+@pytest.mark.parametrize(
+    "reply", ["A claim.", "A claim [9].", "Only code `x[1]`.", "[1] [2]", ABSTENTION]
+)
 def test_reply_without_valid_citation_becomes_an_abstention(reply):
     """An answer that cannot be traced to a source is not shown."""
     answer = check_citations(reply, RESULTS)
