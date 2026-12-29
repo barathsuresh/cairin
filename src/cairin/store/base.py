@@ -17,6 +17,8 @@ class VectorStore(Protocol):
         """Remove every chunk of one file. Do nothing if there are none."""
         ...
 
-    def search(self, vector: Sequence[float], limit: int) -> list[SearchResult]:
-        """Return the closest chunks, best first."""
+    def search(
+        self, vector: Sequence[float], limit: int, sources: Sequence[str] = ()
+    ) -> list[SearchResult]:
+        """Return the closest chunks, best first, from the named guides or from all."""
         ...

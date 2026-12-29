@@ -52,9 +52,19 @@ class ChromaStore:
             where={"$and": [{"tier": tier}, {"source": source}, {"file_path": file_path}]}
         )
 
-    def search(self, vector: Sequence[float], limit: int) -> list[SearchResult]:
-        """Return the closest chunks, best first. The score is the cosine similarity."""
-        found = self._collection.query(query_embeddings=[vector], n_results=limit)
+    def search(
+        self, vector: Sequence[float], limit: int, sources: Sequence[str] = ()
+    ) -> list[SearchResult]:
+        """
+        Return the closest chunks, best first. The score is the cosine similarity.
+
+        `sources` limits the search to the named guides; an empty list means all.
+        """
+        found = self._collection.query(
+            query_embeddings=[vector],
+            n_results=limit,
+            where={"source": {"$in": list(sources)}} if sources else None,
+        )
         return [
             SearchResult(Chunk(chunk_id=chunk_id, text=text, **metadata), 1 - distance)
             for chunk_id, text, metadata, distance in zip(

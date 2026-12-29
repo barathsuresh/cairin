@@ -108,3 +108,20 @@ def test_retriever_combines_both_searches(workspace):
     """One page is found by its words and the other by its vector."""
     results = HybridRetriever(workspace.settings, *workspace.components).search("banana xxx")
     assert {result.chunk.file_path for result in results} == {"one.md", "two.md"}
+
+
+def test_guide_filter_applies_before_the_result_limit(workspace):
+    """A less relevant page of the selected guide is found even when only one result is allowed."""
+    other = workspace.pages.parent / "other"
+    other.mkdir()
+    (other / "three.md").write_text("# Three\nxyyz apple with many more unrelated words")
+    workspace.ingest()
+
+    assert workspace.lexical.guides() == [("tier1", "guide"), ("tier1", "other")]
+    for search, query in [
+        (workspace.lexical.search, "apple"),
+        (workspace.vectors.search, [0.1, 1, 0, 0]),
+    ]:
+        assert [r.chunk.source for r in search(query, 1)] == ["guide"]
+        assert [r.chunk.source for r in search(query, 1, ["other"])] == ["other"]
+        assert search(query, 1, ["missing"]) == []

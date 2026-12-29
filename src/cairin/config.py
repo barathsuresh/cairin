@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # SecretStr hides the key when settings are printed or logged.
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = ""
+    # Sent only when set, because some models reject this option.
+    llm_reasoning_effort: str = ""
 
     @model_validator(mode="after")
     def check_overlap(self) -> Self:

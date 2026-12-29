@@ -60,7 +60,12 @@ class SearchResult:
 
 @dataclass(frozen=True)
 class Answer:
-    """A generated answer and the search results that it cites."""
+    """
+    A generated answer and the search results that it cites.
+
+    The citation [n] in the text refers to the nth source. An answer without
+    sources means that the documents do not contain the information.
+    """
 
     text: str
     sources: list[SearchResult]

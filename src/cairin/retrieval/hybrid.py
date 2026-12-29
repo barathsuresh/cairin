@@ -1,6 +1,7 @@
 """Combines search by meaning with search by exact words."""
 
 from collections.abc import Iterable, Sequence
+from threading import Lock
 
 from cairin.config import Settings
 from cairin.embeddings.base import Embedder
@@ -45,11 +46,19 @@ class HybridRetriever:
         self._embedder = embedder
         self._vectors = vectors
         self._lexical = lexical
+        self._lock = Lock()
 
-    def search(self, question: str) -> list[SearchResult]:
-        """Return the most relevant chunks for a question, best first."""
-        by_meaning = self._vectors.search(
-            self._embedder.embed_query(question), self._settings.vector_top_k
-        )
-        by_words = self._lexical.search(question, self._settings.bm25_top_k)
+    def search(self, question: str, sources: Sequence[str] = ()) -> list[SearchResult]:
+        """
+        Return the most relevant chunks for a question, best first.
+
+        `sources` limits the search to the named guides; an empty list means all.
+        Searches run one at a time, because the embedding model and the database
+        connection are shared between the threads of the API.
+        """
+        with self._lock:
+            by_meaning = self._vectors.search(
+                self._embedder.embed_query(question), self._settings.vector_top_k, sources
+            )
+            by_words = self._lexical.search(question, self._settings.bm25_top_k, sources)
         return reciprocal_rank_fusion([by_meaning, by_words])[: self._settings.final_top_k]

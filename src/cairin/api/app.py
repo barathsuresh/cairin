@@ -1,0 +1,114 @@
+"""FastAPI service with the /health and /query endpoints."""
+
+import logging
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, StringConstraints
+
+from cairin.generation.answer import answer_question
+from cairin.generation.base import LLMClient, LLMError
+from cairin.models import SearchResult
+from cairin.retrieval.hybrid import HybridRetriever
+from cairin.store.bm25 import BM25Index
+
+logger = logging.getLogger(__name__)
+
+# Browsers allow only these pages to call the API: the local chat UI.
+UI_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+class Guide(BaseModel):
+    """An indexed guide, offered as a search filter."""
+
+    tier: str
+    source: str
+
+
+class Health(BaseModel):
+    """The service state. An empty list of guides means that nothing is indexed."""
+
+    status: str
+    guides: list[Guide]
+
+
+class QueryRequest(BaseModel):
+    """A question, and the guides to search. An empty list searches all guides."""
+
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    ]
+    sources: list[str] = Field(default=[], max_length=100)
+
+
+class SourceCard(BaseModel):
+    """A cited chunk, with the details shown on its card."""
+
+    source: str
+    tier: str
+    file_path: str
+    heading: str
+    text: str
+    score: float
+
+    @classmethod
+    def from_result(cls, result: SearchResult) -> "SourceCard":
+        """Copy the visible fields, without repeating the heading in the text."""
+        chunk = result.chunk
+        return cls(
+            source=chunk.source,
+            tier=chunk.tier,
+            file_path=chunk.file_path,
+            heading=chunk.heading,
+            text=chunk.text.removeprefix(chunk.heading).strip(),
+            score=result.score,
+        )
+
+
+class QueryResponse(BaseModel):
+    """
+    An answer and its sources.
+
+    The citation [n] in the text refers to the nth source. The list is empty
+    when the documents do not contain the answer.
+    """
+
+    text: str
+    sources: list[SourceCard]
+
+
+def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -> FastAPI:
+    """
+    Build the service around components that are already open.
+
+    The endpoints are ordinary functions, so FastAPI runs them in worker threads
+    and a slow answer does not block other requests.
+    """
+    app = FastAPI(title="Cairin")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=UI_ORIGINS,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
+    )
+
+    @app.get("/health")
+    def health() -> Health:
+        """Report that the service is running, and list the indexed guides."""
+        guides = [Guide(tier=tier, source=source) for tier, source in lexical.guides()]
+        return Health(status="ok", guides=guides)
+
+    @app.post("/query")
+    def query(request: QueryRequest) -> QueryResponse:
+        """Answer a question. Return HTTP 502 if the language model fails."""
+        try:
+            answer = answer_question(request.question, retriever, llm, request.sources)
+        except LLMError as error:
+            logger.warning("%s Cause: %r", error, error.__cause__)
+            raise HTTPException(502, str(error)) from error
+        return QueryResponse(
+            text=answer.text, sources=[SourceCard.from_result(result) for result in answer.sources]
+        )
+
+    return app

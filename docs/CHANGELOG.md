@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 4: Answers, API, and Chat UI (2026-12-28, `dev`)
+
+- Added a client for OpenAI-compatible language models, tested locally with Ollama and `qwen3:8b`.
+- Added cited answers with a citation check, and abstention when no valid citation remains.
+- Added the `/health` and `/query` endpoints, and the `cairin serve` command. `cairin query` now returns answers.
+- Added a guide filter to both searches.
+- Added the React chat UI with a source panel beside the conversation, guide filters, and error messages.
+
 ## Phase 3: Indexing and Hybrid Search (2026-12-28, `dev`)
 
 - Added local embeddings, the Chroma vector store, and the SQLite FTS5 index.

@@ -1,0 +1,82 @@
+"""The language model interface, and a client for OpenAI-compatible endpoints."""
+
+from typing import Protocol
+
+import httpx
+
+from cairin.config import Settings
+
+
+class LLMError(Exception):
+    """
+    The language model could not produce a complete answer.
+
+    The message is shown to users, so it must not contain keys or addresses.
+    """
+
+
+class LLMClient(Protocol):
+    """Writes text in response to instructions and a user message."""
+
+    def complete(self, system: str, user: str) -> str:
+        """Return the model's reply. Raise LLMError if there is no complete reply."""
+        ...
+
+
+class OpenAICompatibleClient:
+    """
+    Calls the chat endpoint that OpenAI, Ollama, vLLM, and others provide.
+
+    The provider is chosen only by the configured base URL, key, and model.
+    """
+
+    def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
+        """
+        Prepare the connection. Raise ValueError if no model is configured.
+
+        `transport` lets tests replace the network. The long read timeout allows
+        for a local model that must first be loaded into memory.
+        """
+        if not settings.llm_model:
+            raise ValueError("Set CAIRIN_LLM_MODEL to generate answers.")
+        # Temperature 0 makes answers as repeatable as the model allows.
+        self._options = {"model": settings.llm_model, "temperature": 0}
+        if settings.llm_reasoning_effort:
+            self._options["reasoning_effort"] = settings.llm_reasoning_effort
+        key = settings.llm_api_key.get_secret_value()
+        self._http = httpx.Client(
+            base_url=settings.llm_base_url,
+            headers={"Authorization": f"Bearer {key}"} if key else {},
+            timeout=httpx.Timeout(180, connect=5),
+            transport=transport,
+        )
+
+    def complete(self, system: str, user: str) -> str:
+        """
+        Return the model's reply.
+
+        A reply that reached the length limit is an error, because a sentence
+        that ends early can change the meaning of an answer.
+        """
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        try:
+            response = self._http.post(
+                "chat/completions", json={**self._options, "messages": messages}
+            )
+            response.raise_for_status()
+            choice = response.json()["choices"][0]
+            text = choice["message"]["content"]
+        except httpx.TimeoutException as error:
+            raise LLMError("The language model took too long to respond.") from error
+        except httpx.HTTPStatusError as error:
+            status = error.response.status_code
+            raise LLMError(f"The language model returned an error (HTTP {status}).") from error
+        except httpx.HTTPError as error:
+            raise LLMError("The language model could not be reached.") from error
+        except (ValueError, LookupError, TypeError) as error:
+            raise LLMError("The language model returned an unreadable reply.") from error
+        if choice.get("finish_reason") == "length":
+            raise LLMError("The answer exceeded the language model's length limit.")
+        if not text:
+            raise LLMError("The language model returned an empty reply.")
+        return text

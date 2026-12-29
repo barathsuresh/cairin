@@ -1,6 +1,6 @@
 # Architecture
 
-Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the planned local design; it will be updated as each phase is completed.
+Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the local design; it is updated as each phase is completed.
 
 ## Ingestion
 
@@ -19,10 +19,11 @@ data/raw/<tier>/<source>
 ```text
 React chat UI
   -> POST /query
+  -> Guide filter       optional; applied inside both searches, before their result limits
   -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
   -> Prompt             best 6 chunks, numbered as sources
   -> LLM                answer from the sources, or abstain
-  -> Citation check     reject unknown numbers; map the rest to file and heading
+  -> Citation check     remove unknown numbers; renumber the rest in order of appearance
   -> React chat UI      answer with source cards
 ```
 
@@ -31,6 +32,14 @@ React chat UI
 Each file is written to Chroma first and to SQLite last. SQLite records which version of each file is complete, including the chunk settings that were used. If ingestion stops partway, the file has no current record, so the next run indexes it again. Changing the chunk settings has the same effect for every file.
 
 The vector store remembers which embedding model created it and refuses to open with another one.
+
+## Answers and Citations
+
+The model sees numbered passages without file paths, so it cannot invent a path. In the checked answer, `[n]` always refers to the nth source in the response. If no valid citation remains, the reply is replaced by the abstention message. If the model fails or stops early, the API returns HTTP 502 with a message that is safe to display.
+
+The API runs requests in several threads. Searches take turns, because they share the embedding model and the database connection. Calls to the language model can overlap.
+
+The chat UI keeps the conversation in memory only. It does not render HTML or load images from answers and passages.
 
 ## Boundaries
 

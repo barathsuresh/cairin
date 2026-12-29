@@ -48,3 +48,12 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** SQLite ends a query at a null character, which left a quotation mark open.
 - **Fix:** Null characters are replaced with spaces before the query is built.
 - **Outcome:** A test with unusual input found the problem before the search was exposed through an API.
+
+## 6. A guide filter made exact-word search up to 1,500 times slower
+
+**Date:** 2026-12-28 | **Phase:** 4
+
+- **Issue:** With both guides selected, an exact-word search took between 2 and 17 seconds, compared with 2 to 11 ms without a filter.
+- **Root cause:** SQLite used the list of allowed chunks to drive the search, and so searched the text index once for every chunk. The query plan showed this.
+- **Fix:** One plus sign (`+rowid IN ...`) prevents that plan. SQLite now searches the text index once and then checks each match against the list.
+- **Outcome:** The slowest test question fell from about 16,800 ms to 12 ms, with identical results. The unit tests had passed, because their index contains only a few chunks; measuring on the real index found the problem.

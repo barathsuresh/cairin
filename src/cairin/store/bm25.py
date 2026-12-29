@@ -69,7 +69,8 @@ class BM25Index:
     def __init__(self, path: Path) -> None:
         """Open the index, or create it if it does not exist."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._connection = sqlite3.connect(path)
+        # The API searches from several threads. The retriever runs one search at a time.
+        self._connection = sqlite3.connect(path, check_same_thread=False)
         self._connection.executescript(SCHEMA)
 
     def file_versions(self, tier: str) -> dict[tuple[str, str], str]:
@@ -78,6 +79,12 @@ class BM25Index:
             "SELECT source, file_path, version FROM files WHERE tier = ?", (tier,)
         )
         return {(source, file_path): version for source, file_path, version in rows}
+
+    def guides(self) -> list[tuple[str, str]]:
+        """Return the tier and name of every indexed guide, in alphabetical order."""
+        return self._connection.execute(
+            "SELECT DISTINCT tier, source FROM files ORDER BY tier, source"
+        ).fetchall()
 
     def replace_file(
         self, tier: str, source: str, file_path: str, version: str, chunks: Sequence[Chunk]
@@ -105,18 +112,26 @@ class BM25Index:
                 f"DELETE FROM {table} WHERE tier = ? AND source = ? AND file_path = ?", location
             )
 
-    def search(self, question: str, limit: int) -> list[SearchResult]:
+    def search(self, question: str, limit: int, sources: Sequence[str] = ()) -> list[SearchResult]:
         """
         Return the best matching chunks, best first.
 
+        `sources` limits the search to the named guides; an empty list means all.
         SQLite reports better matches as lower numbers, so the sign is reversed.
         """
         expression = match_expression(question)
         if not expression:
             return []
+        in_sources = ""
+        if sources:
+            placeholders = ", ".join("?" for _ in sources)
+            # Without the plus sign, SQLite searches the text index once for every chunk
+            # of the selected guides, which takes seconds instead of milliseconds.
+            in_sources = f"AND +rowid IN (SELECT id FROM chunks WHERE source IN ({placeholders})) "
         rows = self._connection.execute(
             f"SELECT {COLUMNS}, -rank FROM (SELECT rowid AS id, rank FROM chunks_fts "
-            "WHERE chunks_fts MATCH ? ORDER BY rank LIMIT ?) JOIN chunks USING (id) ORDER BY rank",
-            (expression, limit),
+            f"WHERE chunks_fts MATCH ? {in_sources}ORDER BY rank LIMIT ?) "
+            "JOIN chunks USING (id) ORDER BY rank",
+            (expression, *sources, limit),
         )
         return [SearchResult(Chunk(*row[:-1]), row[-1]) for row in rows]

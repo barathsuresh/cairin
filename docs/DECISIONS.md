@@ -54,3 +54,21 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** The content is current, covers every planned service, and needs no HTML or AsciiDoc parser.
 - **Rejected:** The `awsdocs` GitHub repositories. Most are empty, and their last useful commits date from 2023 (see `LEARNINGS.md`, entry 1).
 - **Trade-off:** The live content changes, so a refresh can affect evaluation scores. The site terms must be reviewed before any public deployment.
+
+## 7. Direct HTTP calls to the language model
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Call the chat endpoint with `httpx`. An optional `CAIRIN_LLM_REASONING_EFFORT` setting controls the thinking step of models that have one, and is not sent when empty.
+- **Reason:** Cairin uses a single endpoint, and `httpx` was already installed through Chroma.
+- **Rejected:** The `openai` package, which adds a dependency for one request.
+- **Trade-off:** Features such as automatic retries would have to be added if they are needed.
+
+## 8. An answer without valid citations is not shown
+
+**Date:** 2026-12-28 | **Status:** Accepted
+
+- **Decision:** Remove citation numbers that do not exist. If none remain, return the abstention message instead of the reply.
+- **Reason:** Every answer must be traceable to the documents.
+- **Rejected:** Showing the reply with a warning, which would still present an unsupported answer.
+- **Trade-off:** A correct answer is lost when the model forgets to cite it.
