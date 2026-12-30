@@ -1,5 +1,14 @@
 # Changelog
 
+## Hardening after Phase 6 (2026-12-30, `dev`)
+
+- Added 68 evaluation questions in two sets: `coverage.jsonl` for guides with few or no questions, and `robustness.jsonl` for untidy wording, false assumptions, manipulation, and follow-ups.
+- `cairin eval` now scores follow-up questions.
+- Extended the unit tests to the command line, the wrappers of the search models, simultaneous requests, and the path from a file on disk to an API answer.
+- Corrected incomplete results when several requests read the exact-word index at once.
+- Corrected the loss of answers with citations such as `[1-3]` or `[Source 1]`, and abstentions that were counted as answers because they had a citation.
+- Unusual model replies, invalid characters in a question, and failures of the search no longer cause an unexplained error.
+
 ## Phase 6: Full Corpus, Follow-ups, and Reranking (2026-12-29, `dev`)
 
 - Indexed all Tier 1 and Tier 2 guides (16,191 pages, 136,527 chunks).

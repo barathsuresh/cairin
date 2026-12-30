@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 from cairin.generation.answer import answer_question
 from cairin.generation.base import LLMClient, LLMError
@@ -18,6 +18,19 @@ logger = logging.getLogger(__name__)
 
 # Browsers allow only these pages to call the API: the local chat UI.
 UI_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def replace_invalid(value: object) -> object:
+    """
+    Replace halves of character pairs, which JSON can contain but UTF-8 cannot.
+
+    This runs before the validation. FastAPI repeats rejected text in its reply,
+    and it would fail to encode the same characters there.
+    """
+    return value.encode(errors="replace").decode() if isinstance(value, str) else value
+
+
+Text = Annotated[str, BeforeValidator(replace_invalid)]
 
 
 class Guide(BaseModel):
@@ -37,8 +50,8 @@ class Health(BaseModel):
 class Message(BaseModel):
     """An earlier question of the conversation, with its answer."""
 
-    question: str = Field(max_length=2000)
-    answer: str = Field(max_length=20_000)
+    question: Text = Field(max_length=2000)
+    answer: Text = Field(max_length=20_000)
 
 
 class QueryRequest(BaseModel):
@@ -50,9 +63,11 @@ class QueryRequest(BaseModel):
     """
 
     question: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+        BeforeValidator(replace_invalid),
     ]
-    sources: list[str] = Field(default=[], max_length=100)
+    sources: list[Text] = Field(default=[], max_length=100)
     history: list[Message] = Field(default=[], max_length=20)
 
 
@@ -119,7 +134,12 @@ def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -
 
     @app.post("/query")
     def query(request: QueryRequest) -> QueryResponse:
-        """Answer a question. Return HTTP 502 if the language model fails."""
+        """
+        Answer a question. Return HTTP 502 if the language model fails.
+
+        Any other failure is logged and reported as HTTP 500 from here, because
+        a browser cannot read the reply that the framework would send instead.
+        """
         try:
             history = [Turn(message.question, message.answer) for message in request.history]
             question = rewrite_question(request.question, history, llm)
@@ -127,6 +147,11 @@ def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -
         except LLMError as error:
             logger.warning("%s Cause: %r", error, error.__cause__)
             raise HTTPException(502, str(error)) from error
+        except Exception as error:
+            logger.exception("The question could not be processed.")
+            raise HTTPException(
+                500, "The question could not be processed. The server log contains the cause."
+            ) from error
         return QueryResponse(
             question=question,
             text=answer.text,

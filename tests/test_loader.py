@@ -22,3 +22,11 @@ def test_missing_tier_is_an_error(tmp_path):
     """A missing folder is reported instead of returning no documents."""
     with pytest.raises(FileNotFoundError):
         list(load_documents(tmp_path, "tier1"))
+
+
+def test_byte_order_mark_does_not_hide_the_first_heading(tmp_path):
+    """Some editors on Windows write this invisible character at the start of a file."""
+    page = tmp_path / "tier1" / "guide" / "page.md"
+    page.parent.mkdir(parents=True)
+    page.write_bytes(b"\xef\xbb\xbf# Title\ntext")
+    assert [document.text for document in load_documents(tmp_path, "tier1")] == ["# Title\ntext"]

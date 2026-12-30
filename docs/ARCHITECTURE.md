@@ -52,7 +52,7 @@ The backend does not store conversations. The chat UI sends the history with eac
 
 ## Evaluation
 
-Each question lists every section that answers it, a pattern that a correct answer must contain, and an optional guide filter. Sections are used instead of chunk IDs, so the questions remain valid when the chunk settings change. `cairin eval` uses the same search, prompt, and citation check as the API.
+Each question lists every section that answers it, a pattern that a correct answer must contain, an optional guide filter, and optional earlier messages for a follow-up. Sections are used instead of chunk IDs, so the questions remain valid when the chunk settings change. `cairin eval` uses the same search, prompt, and citation check as the API.
 
 The automatic checks can miss a wrong answer. The command therefore prints every answer for review.
 

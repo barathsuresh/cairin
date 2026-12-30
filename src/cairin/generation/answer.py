@@ -9,7 +9,13 @@ from cairin.models import Answer, SearchResult
 from cairin.retrieval.hybrid import HybridRetriever
 
 # Matches code first, so that an index such as items[0] is not read as a citation.
-CODE_OR_CITATION = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|( *)\[(\d+(?:, *\d+)*)\]", re.DOTALL)
+# Models also write [1; 2], [1-3], [Source 1], and full-width brackets.
+NUMBER_OR_RANGE = r"\d+(?: *[-\u2013] *\d+)?"
+CODE_OR_CITATION = re.compile(
+    r"```.*?(?:```|\Z)|`[^`\n]*`|( *)[\[\u3010](?:sources? +)?"
+    rf"({NUMBER_OR_RANGE}(?:[,;] *{NUMBER_OR_RANGE})*)[\]\u3011]",
+    re.DOTALL | re.IGNORECASE,
+)
 # A line with only citations at the end of a code block, before the closing fence.
 CITATION_IN_BLOCK = re.compile(r"\n[ \t]*((?:\[\d+(?:, *\d+)*\][ \t]*)+)(\n[ \t]*```)(?=\s|\Z)")
 CITATION = re.compile(r"\[\d+\]")
@@ -33,6 +39,24 @@ def unsupported_terms(text: str, sources: Sequence[SearchResult]) -> list[str]:
     return [term for term in dict.fromkeys(terms) if term and term.lower() not in passages]
 
 
+def cited_numbers(citation: str, count: int) -> list[int] | None:
+    """
+    Return the source numbers in the text of a citation, such as "1, 3-5".
+
+    Numbers without a source are left out. Return None if a range does not fit
+    the sources, because it is then more likely to be a pattern such as [0-9].
+    """
+    numbers: list[int] = []
+    for part in re.split("[,;]", citation):
+        # Python refuses to convert thousands of digits. Ten are enough to be unknown.
+        first, *end = (int(digits[:10]) for digits in re.findall(r"\d+", part))
+        last = end[0] if end else first
+        if end and not 1 <= first <= last <= count:
+            return None
+        numbers.extend(number for number in range(first, last + 1) if 1 <= number <= count)
+    return numbers
+
+
 def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
     """
     Keep the citations that refer to a real source, and remove the others.
@@ -40,7 +64,8 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
     Citations are renumbered in order of appearance, so that [1] is always the
     first source of the answer. A reply without any valid citation cannot be
     traced to the documents, so it is replaced by the abstention message, as is
-    a reply that consists only of citations.
+    a reply that consists only of citations. An abstention needs no source, so
+    a citation after it is removed.
     """
     cited: list[int] = []
 
@@ -49,7 +74,9 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
         space, numbers = match.groups()
         if numbers is None:
             return match[0]
-        valid = [int(n) for n in numbers.split(",") if 1 <= int(n) <= len(results)]
+        valid = cited_numbers(numbers, len(results))
+        if valid is None:
+            return match[0]
         cited.extend(number for number in dict.fromkeys(valid) if number not in cited)
         markers = "".join(f"[{cited.index(number) + 1}]" for number in valid)
         return space + markers if markers else ""
@@ -58,7 +85,9 @@ def check_citations(text: str, results: Sequence[SearchResult]) -> Answer:
     text = CITATION_IN_BLOCK.sub(r"\2\n\n\1", text)
     checked = CODE_OR_CITATION.sub(renumber, text).strip()
     # Some models reply with citation numbers but no words, which is not an answer.
-    if not cited or not re.search(r"[^\W\d_]", checked):
+    words = " ".join(CITATION.sub("", checked).split())
+    declined = words.rstrip(" .") == ABSTENTION.rstrip(".")
+    if not cited or declined or not re.search(r"[^\W\d_]", words):
         return Answer(ABSTENTION, [])
     sources = [results[number - 1] for number in cited]
     return Answer(checked, sources, unsupported_terms(checked, sources))

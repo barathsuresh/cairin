@@ -12,7 +12,7 @@ from cairin.eval.metrics import (
 )
 from cairin.models import Answer, Chunk, SearchResult
 
-GOLDEN = Path(__file__).parent.parent / "data" / "eval" / "golden.jsonl"
+QUESTION_SETS = sorted((Path(__file__).parent.parent / "data" / "eval").glob("*.jsonl"))
 
 
 def result(heading: str, text: str = "") -> SearchResult:
@@ -26,9 +26,10 @@ def question(*headings: str, answer: str = "") -> Question:
     return Question(question="Q?", expected=expected, answer=answer)
 
 
-def test_golden_questions_are_valid():
-    """The question set loads, and every answerable question can be checked."""
-    questions = load_questions(GOLDEN)
+@pytest.mark.parametrize("path", QUESTION_SETS, ids=lambda path: path.stem)
+def test_question_sets_are_valid(path):
+    """Every set loads, and every answerable question can be checked."""
+    questions = load_questions(path)
     assert any(not item.expected for item in questions)
     assert all(item.answer for item in questions if item.expected)
 

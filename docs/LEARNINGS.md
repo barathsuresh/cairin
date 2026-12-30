@@ -84,3 +84,21 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** The model had answered and cited its source, but wrote the citation on the last line inside a code block. The citation check ignores code, so it found no citation and replaced the answer with the abstention message.
 - **Fix:** Citations alone on the last line of a code block are moved below the block before the check. A test covers it.
 - **Outcome:** Reading the raw reply of the model showed that the refusal came from Cairin and not from the model. Declined answers should be examined at this level before the prompt or the search is changed.
+
+## 10. Simultaneous requests sometimes reported an empty index
+
+**Date:** 2026-12-30 | **Phase:** After 6
+
+- **Issue:** When requests overlapped, `/health` returned an empty list of guides in 9 of 400 calls. The chat UI would then have said that no documents are indexed.
+- **Root cause:** The API threads share one SQLite connection. The search was protected by a lock, but the list of guides was not, so two reads could disturb each other.
+- **Fix:** The lock is now inside the index class, around every read that the API uses. A test with eight threads failed in three of three runs before the change.
+- **Outcome:** 0 of 400 calls failed afterwards. All earlier tests had passed, because each of them sent one request at a time.
+
+## 11. Probing with unusual input found defects that good results had hidden
+
+**Date:** 2026-12-30 | **Phase:** After 6
+
+- **Issue:** 94 tests passed and the evaluation scores were high, but a script with unusual input found nine defects. Examples are citations written as `[1-3]`, which caused a good answer to be discarded, and half of a Unicode character pair, which caused an unexplained error.
+- **Root cause:** The tests and the evaluation used only well-formed input and the reply style of two models.
+- **Fix:** Each defect received a failing test first, and then a correction. Twenty deliberate errors were then placed in copies of the code; the tests noticed 18, and two tests were improved to notice the others.
+- **Outcome:** The suite grew from 94 to 141 tests. A test that has never failed does not show that it can detect an error.

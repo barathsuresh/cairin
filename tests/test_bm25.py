@@ -1,5 +1,7 @@
 """Tests for exact-word search."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from cairin.models import Chunk
@@ -59,3 +61,11 @@ def test_replacing_and_deleting_a_file(index):
     index.delete_file("tier1", "guide", "page.md")
     assert found(index, "new") == []
     assert index.file_versions("tier1") == {}
+
+
+def test_reads_from_several_threads_are_complete(index):
+    """Two threads that read at once must not receive an empty or partial result."""
+    expected = index.guides()
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda _: index.guides(), range(2000)))
+    assert expected and all(guides == expected for guides in results)

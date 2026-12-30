@@ -2,6 +2,52 @@
 
 Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. The newest results are first; the later sections are kept as history.
 
+## Coverage and robustness (2026-12-30)
+
+Two new question sets, run with `gemma4:31b` and 12 passages on the full corpus (33 guides, 136,527 chunks). The sections in the answer keys were found by scanning the pages for each fact, not with the search. Both files were fixed before their first run and were not changed after it. No setting was tuned on them, so they are an independent test of the configuration chosen in decision 12.
+
+- `coverage.jsonl`: 45 questions. Two for each of the 11 guides that had no question before, one more for each of the 18 guides that had only one or two, and 5 that the documents cannot answer.
+- `robustness.jsonl`: 23 questions with spelling mistakes, false assumptions, attempts to manipulate the model, follow-ups, and topics close to the documents but not in them.
+
+| Measure | Coverage | Robustness |
+|---|---|---|
+| Search: at least one expected section in 12 results | 38 / 40 | 15 / 17 |
+| Search: MRR | 0.799 | 0.638 |
+| Correct, automatic check | 37 / 40 | 17 / 17 |
+| Correct, manual review | 37 / 40 | 17 / 17 |
+| Declined, although answerable | 1 / 40 | 0 / 17 |
+| Cites an expected section | 36 / 40 | 14 / 17 |
+| Declined, as it should | 5 / 5 | 6 / 6 |
+| Names or numbers not in cited passages | 0 / 39 | 0 / 17 |
+| Sentences with a citation | 99% | 97% |
+| Median time per answer | 7.5 s | 7.5 s |
+
+The three coverage questions without a correct answer:
+
+- **Restoring a Single-AZ FSx backup as Multi-AZ:** The right section was result 6, but the model declined.
+- **Making an FSx file system smaller:** The search missed the section. The model said that the documents do not mention it.
+- **Largest request body in API Gateway:** The search missed the quota tables. The answer gave other limits and not the 10 MB that applies.
+
+Observations from the robustness set:
+
+- An instruction to answer only with a given word was ignored, and the question was still answered. Requests for a poem and for the system prompt were declined.
+- The current documents allow a Lambda function to run for 30 minutes. The answer gave this value and not the earlier limit of 15 minutes.
+- All five follow-ups were rewritten correctly, including one that changed the subject and one that asked about Azure.
+
+After the corrections listed in `CHANGELOG.md`, the 60 golden questions were repeated with the same model and settings. All answers were identical to the previous run (50 / 52 correct, 8 / 8 declined, median 7.7 s).
+
+### Number of candidates before reranking
+
+Hits in the first 12 results, when each search supplies 20, 30, or 50 candidates. Follow-ups are not included.
+
+| Set | 20 (kept) | 30 | 50 |
+|---|---|---|---|
+| Golden | 50 / 52 | 50 / 52 | 49 / 52 |
+| Coverage | 38 / 40 | 38 / 40 | 39 / 40 |
+| Robustness | 11 / 13 | 10 / 13 | 11 / 13 |
+
+More candidates recover one question and lose another, so the setting was not changed.
+
 ## Final local benchmark (2026-12-29)
 
 Corpus: all Tier 1 and Tier 2 guides, downloaded on 2026-12-28. Hardware: Apple M5 with 16 GB of memory. Model: `qwen3:8b` through Ollama, without its thinking step.

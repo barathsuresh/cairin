@@ -1,5 +1,6 @@
 """The language model interface, and a client for OpenAI-compatible endpoints."""
 
+import re
 from typing import Protocol
 
 import httpx
@@ -53,10 +54,11 @@ class OpenAICompatibleClient:
 
     def complete(self, system: str, user: str) -> str:
         """
-        Return the model's reply.
+        Return the model's reply, without the thoughts that some servers put before it.
 
-        A reply that reached the length limit is an error, because a sentence
-        that ends early can change the meaning of an answer.
+        A reply that reached the length limit or was stopped by a content filter
+        is an error, because a sentence that ends early can change the meaning
+        of an answer.
         """
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         try:
@@ -65,7 +67,9 @@ class OpenAICompatibleClient:
             )
             response.raise_for_status()
             choice = response.json()["choices"][0]
-            text = choice["message"]["content"]
+            text = re.sub(
+                r"\A\s*<think>.*?</think>", "", choice["message"]["content"] or "", flags=re.S
+            )
         except httpx.TimeoutException as error:
             raise LLMError("The language model took too long to respond.") from error
         except httpx.HTTPStatusError as error:
@@ -77,6 +81,9 @@ class OpenAICompatibleClient:
             raise LLMError("The language model returned an unreadable reply.") from error
         if choice.get("finish_reason") == "length":
             raise LLMError("The answer exceeded the language model's length limit.")
+        if choice.get("finish_reason") == "content_filter":
+            raise LLMError("The answer was stopped by the language model's content filter.")
+        text = text.strip()
         if not text:
             raise LLMError("The language model returned an empty reply.")
         return text

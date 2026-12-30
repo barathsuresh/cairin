@@ -25,6 +25,7 @@ from cairin.generation.base import LLMError, OpenAICompatibleClient
 from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
 from cairin.retrieval.rerank import LocalReranker
+from cairin.retrieval.rewrite import rewrite_question
 from cairin.store.bm25 import BM25Index
 from cairin.store.vector import ChromaStore
 
@@ -115,7 +116,8 @@ def evaluate(
 
     Every answer is printed, because the automatic checks cannot decide whether
     a passage really supports a claim. A question on which the model fails
-    counts as neither correct nor answered.
+    counts as neither correct nor answered. Follow-up questions are rewritten
+    first, as in the API, and are skipped when no model is used.
     """
     settings = Settings()
     try:
@@ -129,9 +131,28 @@ def evaluate(
     answers: list[tuple[Question, AnswerScore]] = []
     seconds: list[float] = []
     failures = 0
+
+    def record_failure(item: Question, error: LLMError) -> None:
+        """Count a question for which the model gave no usable reply."""
+        nonlocal failures
+        failures += 1
+        answers.append((item, AnswerScore(False, False, False, 0.0, [])))
+        typer.echo(f"   failed: {error}")
+
     for number, item in enumerate(questions, start=1):
         typer.echo(f"\n{number}. {item.question}")
-        results = retriever.search(item.question, item.sources)
+        question = item.question
+        if item.history:
+            if not llm:
+                typer.echo("   skipped: a follow-up needs the language model")
+                continue
+            try:
+                question = rewrite_question(question, item.history, llm)
+            except LLMError as error:
+                record_failure(item, error)
+                continue
+            typer.echo(f"   searched as: {question}")
+        results = retriever.search(question, item.sources)
         if item.expected:
             searches.append(score_retrieval(item, results))
             rank = searches[-1].reciprocal_rank
@@ -140,11 +161,9 @@ def evaluate(
             continue
         start = time.perf_counter()
         try:
-            answer = write_answer(item.question, results, llm)
+            answer = write_answer(question, results, llm)
         except LLMError as error:
-            failures += 1
-            answers.append((item, AnswerScore(False, False, False, 0.0, [])))
-            typer.echo(f"   failed: {error}")
+            record_failure(item, error)
             continue
         seconds.append(time.perf_counter() - start)
         score = score_answer(item, answer)

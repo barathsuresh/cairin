@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from cairin.models import Chunk
+from cairin.retrieval.rewrite import Turn
 
 
 class Section(BaseModel):
@@ -35,7 +36,8 @@ class Question(BaseModel):
     `expected` lists every section that contains the answer; any one of them is
     enough. An empty list means that the documents do not contain the answer.
     `answer` is a pattern that a correct answer must contain, and `sources` is
-    the guide filter to apply.
+    the guide filter to apply. `history` holds earlier messages, oldest first,
+    which make the question a follow-up.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -44,6 +46,7 @@ class Question(BaseModel):
     expected: list[Section]
     answer: str = ""
     sources: list[str] = []
+    history: list[Turn] = []
 
     @field_validator("answer")
     @classmethod

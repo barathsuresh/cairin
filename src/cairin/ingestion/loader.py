@@ -26,6 +26,7 @@ def load_documents(raw_dir: Path, tier: str) -> Iterator[Document]:
             source=source,
             tier=tier,
             file_path="/".join(parts),
-            text=content.decode("utf-8", errors="replace"),
+            # This variant of UTF-8 also drops the invisible mark at the start of some files.
+            text=content.decode("utf-8-sig", errors="replace"),
             file_hash=hashlib.sha256(content).hexdigest(),
         )

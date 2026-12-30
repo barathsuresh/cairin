@@ -61,7 +61,7 @@ uv run cairin eval                     # Score the search and the answers
 uv run cairin eval --retrieval-only    # Score the search only
 ```
 
-The questions are in `data/eval/golden.jsonl`. They require all Tier 1 and Tier 2 guides.
+The default questions are in `data/eval/golden.jsonl`. Select another set with `--dataset`: `data/eval/coverage.jsonl` covers the remaining guides, and `data/eval/robustness.jsonl` contains untidy, misleading, and follow-up questions. All sets require the Tier 1 and Tier 2 guides.
 
 ## Development
 

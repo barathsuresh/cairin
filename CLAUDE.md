@@ -117,8 +117,13 @@ cairin/
 │   ├── processed/            # Normalized JSONL chunks (optional cache)
 │   ├── indexes/              # Persisted vector DB & BM25 index files
 │   └── eval/
-│       └── golden.jsonl      # Curated test questions with expected source refs
+│       ├── golden.jsonl      # Curated test questions with expected source refs
+│       ├── coverage.jsonl    # Questions for the guides that golden.jsonl barely covers
+│       └── robustness.jsonl  # Untidy, misleading, manipulative, and follow-up questions
 └── tests/
+    ├── conftest.py           # Small corpus with real indexes, shared by several tests
+    ├── test_cli.py
+    ├── test_models.py        # Wrappers of the embedder and reranker
     ├── test_markdown.py
     ├── test_fetch_data.py
     ├── test_config.py

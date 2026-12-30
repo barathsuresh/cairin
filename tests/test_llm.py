@@ -47,7 +47,12 @@ def test_request_format(effort):
         (httpx.Response(200, text="<html>"), "unreadable"),
         (httpx.Response(200, json={"choices": []}), "unreadable"),
         (reply("Half a sen", "length"), "length limit"),
+        (reply("Half a sen", "content_filter"), "content filter"),
         (reply(None), "empty"),
+        (reply("  \n "), "empty"),
+        (reply("<think>Only thoughts [1].</think>"), "empty"),
+        (reply([{"type": "text", "text": "Hi"}]), "unreadable"),
+        (httpx.Response(200, json=[1]), "unreadable"),
         (httpx.ConnectError("refused by llm.test"), "could not be reached"),
         (httpx.ReadTimeout("slow"), "too long"),
     ],
@@ -64,6 +69,12 @@ def test_failures_become_safe_messages(outcome, message):
     with pytest.raises(LLMError, match=message) as error:
         make_client(handler).complete("sys", "usr")
     assert "secret" not in str(error.value) and "llm.test" not in str(error.value)
+
+
+def test_thinking_text_is_not_part_of_the_reply():
+    """Some servers return the model's thoughts first. Their citations must not count."""
+    client = make_client(lambda request: reply("<think>\nMaybe [3]?\n</think>\n\nYes [1]."))
+    assert client.complete("sys", "usr") == "Yes [1]."
 
 
 def test_model_is_required():

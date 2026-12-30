@@ -51,6 +51,11 @@ def test_prompt_numbers_the_sources_without_showing_paths():
         ("A [1, 2].", "A [1][2].", ["a.md", "b.md"]),
         ("A [2]. B [9].", "A [1]. B.", ["b.md"]),
         ("A [2, 0].", "A [1].", ["b.md"]),
+        ("A [1; 3].", "A [1][2].", ["a.md", "c.md"]),
+        ("A [1-3].", "A [1][2][3].", ["a.md", "b.md", "c.md"]),
+        ("A [2\u20133].", "A [1][2].", ["b.md", "c.md"]),
+        ("A \u30102\u3011.", "A [1].", ["b.md"]),
+        ("A [Source 2]. B [sources 1, 3].", "A [1]. B [2][3].", ["b.md", "a.md", "c.md"]),
         ("Use `x[1]` [2].\n```\ny [3]\n```", "Use `x[1]` [1].\n```\ny [3]\n```", ["b.md"]),
     ],
 )
@@ -62,7 +67,17 @@ def test_citations_are_checked_and_renumbered(reply, text, files):
 
 
 @pytest.mark.parametrize(
-    "reply", ["A claim.", "A claim [9].", "Only code `x[1]`.", "[1] [2]", ABSTENTION]
+    "reply",
+    [
+        "A claim.",
+        "A claim [9].",
+        "Only code `x[1]`.",
+        "[1] [2]",
+        "Digits match [0-9].",
+        ABSTENTION,
+        f"{ABSTENTION} [1]",
+        ABSTENTION.replace(".", " [1][2]."),
+    ],
 )
 def test_reply_without_valid_citation_becomes_an_abstention(reply):
     """An answer that cannot be traced to a source is not shown."""
@@ -109,3 +124,15 @@ def test_list_numbers_are_not_reported():
     """The numbering of steps is not a claim, but a number inside a step is."""
     answer = check_citations("1. Wait 77 days [1].\n2. Retry [1].\n3) Stop [1].", RESULTS)
     assert answer.unsupported == ["77"]
+
+
+def test_very_long_number_in_brackets_does_not_stop_the_answer():
+    """Python refuses to convert thousands of digits, which a looping model can produce."""
+    answer = check_citations(f"A [{'9' * 5000}]. B [2].", RESULTS)
+    assert answer.sources == [RESULTS[1]]
+
+
+def test_partial_answer_with_the_abstention_phrase_is_kept():
+    """A reply that explains what the sources do cover is still useful to the reader."""
+    reply = f"{ABSTENTION} The sources describe only the default limit [2]."
+    assert check_citations(reply, RESULTS).sources == [RESULTS[1]]

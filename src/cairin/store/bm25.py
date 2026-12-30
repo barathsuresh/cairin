@@ -5,6 +5,7 @@ import sqlite3
 from collections.abc import Sequence
 from dataclasses import astuple, fields
 from pathlib import Path
+from threading import Lock
 
 from cairin.models import Chunk, SearchResult
 
@@ -69,7 +70,9 @@ class BM25Index:
     def __init__(self, path: Path) -> None:
         """Open the index, or create it if it does not exist."""
         path.parent.mkdir(parents=True, exist_ok=True)
-        # The API searches from several threads. The retriever runs one search at a time.
+        # The API reads from several threads. SQLite allows this, but two reads at the
+        # same moment can disturb each other and return too few rows.
+        self._lock = Lock()
         self._connection = sqlite3.connect(path, check_same_thread=False)
         self._connection.executescript(SCHEMA)
 
@@ -82,9 +85,10 @@ class BM25Index:
 
     def guides(self) -> list[tuple[str, str]]:
         """Return the tier and name of every indexed guide, in alphabetical order."""
-        return self._connection.execute(
-            "SELECT DISTINCT tier, source FROM files ORDER BY tier, source"
-        ).fetchall()
+        with self._lock:
+            return self._connection.execute(
+                "SELECT DISTINCT tier, source FROM files ORDER BY tier, source"
+            ).fetchall()
 
     def replace_file(
         self, tier: str, source: str, file_path: str, version: str, chunks: Sequence[Chunk]
@@ -128,10 +132,11 @@ class BM25Index:
             # Without the plus sign, SQLite searches the text index once for every chunk
             # of the selected guides, which takes seconds instead of milliseconds.
             in_sources = f"AND +rowid IN (SELECT id FROM chunks WHERE source IN ({placeholders})) "
-        rows = self._connection.execute(
-            f"SELECT {COLUMNS}, -rank FROM (SELECT rowid AS id, rank FROM chunks_fts "
-            f"WHERE chunks_fts MATCH ? {in_sources}ORDER BY rank LIMIT ?) "
-            "JOIN chunks USING (id) ORDER BY rank",
-            (expression, *sources, limit),
-        )
+        with self._lock:
+            rows = self._connection.execute(
+                f"SELECT {COLUMNS}, -rank FROM (SELECT rowid AS id, rank FROM chunks_fts "
+                f"WHERE chunks_fts MATCH ? {in_sources}ORDER BY rank LIMIT ?) "
+                "JOIN chunks USING (id) ORDER BY rank",
+                (expression, *sources, limit),
+            ).fetchall()
         return [SearchResult(Chunk(*row[:-1]), row[-1]) for row in rows]
