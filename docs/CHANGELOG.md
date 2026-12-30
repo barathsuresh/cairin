@@ -8,6 +8,7 @@
 - Added follow-up questions, which are rewritten as standalone questions before the search.
 - Added a warning for names and numbers that the cited passages do not contain, and a "New chat" button.
 - Corrected the loss of answers whose only citation was inside a code block.
+- Compared `gemma4:31b` with the local model, and confirmed that repeated runs give identical answers (2026-12-30).
 
 ## Phase 5: Evaluation (2026-12-28, `dev`)
 

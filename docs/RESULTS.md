@@ -73,6 +73,39 @@ Manual review of the 52 final answers to answerable questions, with a strict sta
 
 The support check flagged four answers. One was the policy written from memory. The others were false alarms: a parameter name in a correct claim, a number repeated from the question, and the numbers of a list. List numbers are now ignored, which leaves three.
 
+### Larger model (2026-12-30)
+
+The same questions and index were used with `gemma4:31b`, which ran on a rented Nvidia L4 through Google Colab with a context limit of 16,384 tokens. It was tested with 6 and with 12 passages in the prompt.
+
+| Measure | `qwen3:8b`, 6 passages | `gemma4:31b`, 6 passages | `gemma4:31b`, 12 passages |
+|---|---|---|---|
+| Correct, manual review | 44 / 52 | 48 / 52 | **50 / 52** |
+| Wrong, incomplete, or not supported (manual) | 6 / 52 | 1 / 52 | **0 / 52** |
+| Declined, although answerable | 2 / 52 | 3 / 52 | 2 / 52 |
+| Declined, as it should | 7 / 8 | 8 / 8 | 8 / 8 |
+| Correct, automatic check | 50 / 52 | 49 / 52 | 50 / 52 |
+| Cites an expected section | 40 / 52 | 42 / 52 | 48 / 52 |
+| Names or numbers not in cited passages | 4 / 51 | 1 / 49 | 0 / 50 |
+| Sentences with a citation | 81% | 99% | 99% |
+| Median time per answer | 5.3 s | 4.6 to 4.7 s | 7.7 s |
+| Runs, all with identical answers | 1 | 3 | 2 |
+
+Effect of the number of passages on the search:
+
+| Passages | Hits | Recall | Median tokens in the passages | Largest |
+|---|---|---|---|---|
+| 6 | 45 / 52 | 0.478 | 1,677 | 2,511 |
+| 8 | 48 / 52 | 0.520 | 2,200 | 3,310 |
+| 10 | 49 / 52 | 0.559 | 2,836 | 4,124 |
+| 12 | 50 / 52 | 0.593 | 3,330 | 4,958 |
+| 15 | 50 / 52 | 0.627 | 4,234 | 6,220 |
+
+- **Repeatability:** Repeated runs gave the same text for all 60 answers. This shows that the setup is stable, not that new questions would score the same.
+- **Automatic check:** It gave `qwen3:8b` the same score as the best setup. It accepts an answer with a wrong reason and rejects an honest abstention, so the manual review remains necessary.
+- **Improved by 12 passages:** API activity without a trail, and the fixed addresses of a Network Load Balancer.
+- **Still declined:** The API Gateway timeout, and the HTTPS policy when only the IAM guide is selected. The search ranks the right passages too low for both.
+- **Limits:** The number of passages was chosen on the same 60 questions, so the gain may be smaller on others. One reader who knew which setup had written each answer did the manual review. `qwen3:8b` ran before list numbers were excluded from the check of names and numbers; with that change, its count is 3.
+
 ### Follow-up questions
 
 14 trial follow-ups were rewritten in about 0.5 to 1.2 s each. All were judged acceptable by reading them, after one line about comparisons had been added to the instructions. This was an informal check and is not part of `cairin eval`.

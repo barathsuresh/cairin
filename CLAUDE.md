@@ -195,7 +195,7 @@ CAIRIN_QUERY_INSTRUCTION=Represent this sentence for searching relevant passages
 # Retrieval
 CAIRIN_VECTOR_TOP_K=20
 CAIRIN_BM25_TOP_K=20
-CAIRIN_FINAL_TOP_K=6
+CAIRIN_FINAL_TOP_K=6           # 12 is better with a context limit of 16,384 tokens or more
 CAIRIN_RERANK_MODEL=cross-encoder/ms-marco-MiniLM-L6-v2   # empty: no reranking
 
 # Generation (any OpenAI-compatible endpoint)

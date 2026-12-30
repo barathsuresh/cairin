@@ -10,7 +10,7 @@ Cairin is under development. Documents can be indexed, and questions can be answ
 
 ## Setup
 
-Cairin requires Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and Node.js 22.18 or later for the chat interface.
+Cairin requires Python 3.11 to 3.14, [uv](https://docs.astral.sh/uv/), and Node.js 22.18 or later for the chat interface.
 
 ```bash
 uv sync                                            # Install dependencies

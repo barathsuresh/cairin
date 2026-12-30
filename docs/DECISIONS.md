@@ -99,3 +99,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** The search needs a complete question. A stateless backend needs no storage, sessions, or cleanup.
 - **Rejected:** Adding the conversation to the answer prompt, which would not improve the search and would use the limited context.
 - **Trade-off:** Each follow-up takes about one more second, and a wrong rewrite leads to a wrong search. The chat UI therefore displays the rewritten question.
+
+## 12. A larger model with 12 passages for the best answers
+
+**Date:** 2026-12-30 | **Status:** Accepted
+
+- **Decision:** Use a model of the quality of `gemma4:31b` with `CAIRIN_FINAL_TOP_K=12` when a GPU or a hosted model is available. Keep `qwen3:8b` with 6 passages as the default for a laptop.
+- **Reason:** Manual review found 50 of 52 answers correct and none wrong, compared with 44 correct and 6 wrong for the default. Repeated runs gave identical answers.
+- **Rejected:** 12 passages as the default. They can hold 4,958 tokens, which exceeds the 4,096-token context of the local setup. 15 passages found no additional section.
+- **Trade-off:** An answer takes a median of 7.7 s instead of 4.6 s with 6 passages, and the larger model does not fit on a laptop with 16 GB of memory.
