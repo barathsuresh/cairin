@@ -29,6 +29,10 @@ ENV HF_HUB_OFFLINE=1
 # Chroma must be able to write to its index, and only /tmp is writable on AWS Lambda.
 ENV CAIRIN_INDEX_DIR=/tmp/indexes HOME=/tmp
 
+# PyTorch starts one thread for each processor that it can see, which may be more than the
+# container may use. The search is then several times slower. Three suit 4 GB on AWS Lambda.
+ENV OMP_NUM_THREADS=3
+
 USER 1000
 EXPOSE 8000
 CMD ["cairin", "serve", "--host", "0.0.0.0"]

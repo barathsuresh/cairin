@@ -29,13 +29,16 @@ class FakeSentenceTransformer:
 
 
 class FakeCrossEncoder:
-    """Scores a passage by the number that it contains."""
+    """Scores a passage by the number that it contains, and records the batch size."""
+
+    device = SimpleNamespace(type="cpu")
 
     def __init__(self, name, max_length):
         """Accept the model name and limit."""
 
-    def predict(self, pairs, **options):
+    def predict(self, pairs, batch_size, **options):
         """Return one score for each pair of question and passage."""
+        FakeCrossEncoder.batch_size = batch_size
         return numpy.array([float(passage) for _, passage in pairs])
 
 
@@ -74,3 +77,12 @@ def test_reranker_sorts_by_the_new_score():
         ("-3", -3.0),
     ]
     assert LocalReranker("m").rerank("Q?", []) == []
+
+
+@pytest.mark.parametrize(("device", "batch_size"), [("cpu", 1), ("mps", 32), ("cuda", 32)])
+def test_reranker_scores_passages_together_only_on_a_gpu(monkeypatch, device, batch_size):
+    """Without a GPU, a batch is slower, because short passages are padded to the longest."""
+    monkeypatch.setattr(FakeCrossEncoder, "device", SimpleNamespace(type=device))
+    candidate = SearchResult(Chunk("1", "1", "h", "1", "s", "t", "p.md", "H", 1), 0.5)
+    LocalReranker("m").rerank("Q?", [candidate])
+    assert FakeCrossEncoder.batch_size == batch_size

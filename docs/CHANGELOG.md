@@ -6,6 +6,7 @@
 - Added the `--host` option to `cairin serve`. The default still accepts connections only from the same computer.
 - PyTorch on Linux no longer installs GPU libraries.
 - Selected Terraform for the AWS infrastructure.
+- Reduced the search time in the container from 3.1 s to 1.2 s, by scoring passages one at a time without a GPU and by limiting the threads.
 
 ## Hardening after Phase 6 (2026-12-30, `dev`)
 

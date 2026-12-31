@@ -29,13 +29,17 @@ class LocalReranker:
         from sentence_transformers import CrossEncoder
 
         self._model = CrossEncoder(model_name, max_length=512)
+        # A batch pads every passage to the longest one. Only a GPU makes up for that.
+        self._batch_size = 1 if self._model.device.type == "cpu" else 32
 
     def rerank(self, question: str, results: Sequence[SearchResult]) -> list[SearchResult]:
         """Return the results in order of the model's score, which may be negative."""
         if not results:
             return []
         scores = self._model.predict(
-            [(question, result.chunk.text) for result in results], show_progress_bar=False
+            [(question, result.chunk.text) for result in results],
+            batch_size=self._batch_size,
+            show_progress_bar=False,
         )
         scored = [
             replace(result, score=float(score))

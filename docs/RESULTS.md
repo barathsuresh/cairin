@@ -11,8 +11,8 @@ The image `cairin-api` (linux/arm64) ran on an Apple computer with 4 GB of memor
 | Files in the image | 2.1 GB |
 | Copy of the index to `/tmp` | 0.8 s |
 | Start of the server after the copy | 2.0 s |
-| Highest memory use of the server process | 1.4 GB |
-| Search, median of 20 questions | 3.1 s |
+| Highest memory use of the server process | 1.4 GB at first, 1.2 GB after the change below |
+| Search, median of 20 questions | 3.1 s at first, 1.2 s after the change below |
 
 The start was measured once. The search with 12 results gave the same output as outside the container for all 52 answerable questions of `golden.jsonl`: hit rate 0.962, recall 0.593, MRR 0.737.
 
@@ -20,15 +20,16 @@ The API returned a cited reply with a stand-in for the language model, and HTTP 
 
 ### Time of the reranker
 
-Reranking takes 2.8 s of the 2.9 s that a search needs when its stages are timed. Scoring the same candidates (median of 30 per question, five questions) with other settings:
+Reranking took 2.8 s of the 2.9 s that a search needed when its stages were timed. The time depends on two settings: how many passages are scored together, and how many threads PyTorch starts. All rows had 2.3 processors available. Each value is the median of 10 or 15 questions.
 
-| Passages scored together | 2.3 processors | 6 processors |
+| Passages scored together | Threads | Whole search |
 |---|---|---|
-| 32 (current) | 2.50 s | 1.17 s |
-| 8 | 1.73 s | 1.03 s |
-| 1 | 1.40 s | 0.99 s |
+| 32 | 3 | 2.86 s and 2.18 s in two runs |
+| 1 | 12 | 5.17 s |
+| 1 | 6 | 2.90 s |
+| 1 | 3 | 1.65 s and 1.41 s in two runs |
 
-The number of PyTorch threads made no difference. The reduced-precision setting `BF16` was slower.
+With 32 passages together, 2, 3, and 6 threads took about the same time. The adopted settings are one passage and three threads in the container. The search output remained identical for all 52 questions. On a computer with a GPU, 32 passages are still scored together.
 
 ## Coverage and robustness (2026-12-30)
 

@@ -102,3 +102,12 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** The tests and the evaluation used only well-formed input and the reply style of two models.
 - **Fix:** Each defect received a failing test first, and then a correction. Twenty deliberate errors were then placed in copies of the code; the tests noticed 18, and two tests were improved to notice the others.
 - **Outcome:** The suite grew from 94 to 141 tests. A test that has never failed does not show that it can detect an error.
+
+## 12. A faster setting for the reranker was slower in the real container
+
+**Date:** 2026-12-30 | **Phase:** Track B, step 1
+
+- **Issue:** In a container with 2.3 processors, a search took 3.1 s, nearly all of it for reranking. Scoring one passage at a time was faster in a separate test, but the finished container then needed 4.9 s.
+- **Root cause:** Two effects were mixed. A batch pads every passage to the longest one, which wastes work without a GPU. PyTorch also started 12 threads, one for each visible processor, although only 2.3 were available. Many small steps suffer more from this than a few large ones. The separate test had been limited to three visible processors.
+- **Fix:** Without a GPU, passages are scored one at a time. The container starts three threads.
+- **Outcome:** The median search time fell from 3.1 s to 1.2 s, with identical results for 52 questions. A change must be measured in the setup that will be used, not only in a test of one part.
