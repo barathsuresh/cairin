@@ -204,11 +204,15 @@ def evaluate(
 
 
 @app.command()
-def serve(port: Annotated[int, typer.Option(help="Port on this computer.")] = 8000) -> None:
+def serve(
+    port: Annotated[int, typer.Option(help="Port on this computer.")] = 8000,
+    host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
+) -> None:
     """
     Start the API for the chat UI.
 
-    It accepts connections only from this computer, because it has no login.
+    By default it accepts connections only from this computer, because it has no
+    login. A container needs the host 0.0.0.0, and must then restrict access itself.
     """
     import uvicorn
 
@@ -218,4 +222,4 @@ def serve(port: Annotated[int, typer.Option(help="Port on this computer.")] = 80
     llm = open_llm(settings)
     embedder, vectors, lexical = open_components(settings)
     retriever = HybridRetriever(settings, embedder, vectors, lexical, open_reranker(settings))
-    uvicorn.run(create_app(retriever, lexical, llm), host="127.0.0.1", port=port)
+    uvicorn.run(create_app(retriever, lexical, llm), host=host, port=port)

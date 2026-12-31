@@ -64,6 +64,8 @@ cairin/
 │   ├── LEARNINGS.md          # Bugs, upgrades & resume-worthy engineering notes
 │   ├── KNOWN_ISSUES.md       # Accepted limitations & when to address them
 │   └── CHANGELOG.md          # Milestone log across phases & branches
+├── Dockerfile                # Backend image for AWS (`cloud` branch only)
+├── .dockerignore             # Allows only the code into the image
 ├── pyproject.toml            # Dependencies & tool config (ruff, pytest)
 ├── .env.example              # Environment variable template (no real secrets)
 ├── .gitignore                # Must ignore .env, data/ (except data/eval/), .venv/, node_modules/

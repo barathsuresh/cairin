@@ -139,3 +139,11 @@ def test_server_accepts_connections_only_from_this_computer(run, monkeypatch):
     monkeypatch.setattr("uvicorn.run", lambda app, **options: served.update(options))
     assert run("serve", "--port", "9000").exit_code == 0
     assert served == {"host": "127.0.0.1", "port": 9000}
+
+
+def test_server_can_accept_connections_from_outside_a_container(run, monkeypatch):
+    """Inside a container, requests come from outside, so the address must be selectable."""
+    served = {}
+    monkeypatch.setattr("uvicorn.run", lambda app, **options: served.update(options))
+    assert run("serve", "--host", "0.0.0.0").exit_code == 0
+    assert served == {"host": "0.0.0.0", "port": 8000}

@@ -2,6 +2,34 @@
 
 Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. The newest results are first; the later sections are kept as history.
 
+## Container on the local computer (2026-12-30)
+
+The image `cairin-api` (linux/arm64) ran on an Apple computer with 4 GB of memory, 2.3 processors, a read-only disk except `/tmp`, and no network. These limits resemble AWS Lambda, but its processors and disk differ, so the times must be measured again there.
+
+| Measurement | Result |
+|---|---|
+| Files in the image | 2.1 GB |
+| Copy of the index to `/tmp` | 0.8 s |
+| Start of the server after the copy | 2.0 s |
+| Highest memory use of the server process | 1.4 GB |
+| Search, median of 20 questions | 3.1 s |
+
+The start was measured once. The search with 12 results gave the same output as outside the container for all 52 answerable questions of `golden.jsonl`: hit rate 0.962, recall 0.593, MRR 0.737.
+
+The API returned a cited reply with a stand-in for the language model, and HTTP 502 without one. No real model was tested in the container.
+
+### Time of the reranker
+
+Reranking takes 2.8 s of the 2.9 s that a search needs when its stages are timed. Scoring the same candidates (median of 30 per question, five questions) with other settings:
+
+| Passages scored together | 2.3 processors | 6 processors |
+|---|---|---|
+| 32 (current) | 2.50 s | 1.17 s |
+| 8 | 1.73 s | 1.03 s |
+| 1 | 1.40 s | 0.99 s |
+
+The number of PyTorch threads made no difference. The reduced-precision setting `BF16` was slower.
+
 ## Coverage and robustness (2026-12-30)
 
 Two new question sets, run with `gemma4:31b` and 12 passages on the full corpus (33 guides, 136,527 chunks). The sections in the answer keys were found by scanning the pages for each fact, not with the search. Both files were fixed before their first run and were not changed after it. No setting was tuned on them, so they are an independent test of the configuration chosen in decision 12.

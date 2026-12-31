@@ -70,6 +70,18 @@ uv run ruff check . && uv run pytest
 cd frontend && npm test && npm run build
 ```
 
+## Container
+
+The image contains the backend and the search models. The index must be copied to `/tmp`, because Chroma needs to write to it. The API has no login, so publish the port only on this computer. A local language model is reached through `host.docker.internal` instead of `localhost`.
+
+```bash
+docker build -t cairin-api .
+docker run --rm -p 127.0.0.1:8000:8000 --env-file <settings file> -v "$PWD/data/indexes:/index:ro" \
+  cairin-api sh -c "cp -r /index /tmp/indexes && exec cairin serve --host 0.0.0.0"
+```
+
+The settings file must not set `CAIRIN_INDEX_DIR`, and must not contain comments after values.
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the system is designed

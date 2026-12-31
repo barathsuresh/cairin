@@ -1,0 +1,7 @@
+# Only the listed files can enter the image, so that keys and documents cannot.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+**/__pycache__

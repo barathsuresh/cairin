@@ -1,5 +1,12 @@
 # Changelog
 
+## Track B, Step 1: Container (2026-12-30, `cloud`)
+
+- Added a container image of the backend, and tested it with limits similar to AWS Lambda.
+- Added the `--host` option to `cairin serve`. The default still accepts connections only from the same computer.
+- PyTorch on Linux no longer installs GPU libraries.
+- Selected Terraform for the AWS infrastructure.
+
 ## Hardening after Phase 6 (2026-12-30, `dev`)
 
 - Added 68 evaluation questions in two sets: `coverage.jsonl` for guides with few or no questions, and `robustness.jsonl` for untidy wording, false assumptions, manipulation, and follow-ups.

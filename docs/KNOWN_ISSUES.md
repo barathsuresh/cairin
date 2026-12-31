@@ -24,6 +24,8 @@ Limitations that have been accepted for now, with the condition for addressing e
 | 18 | The language model, both search models, and the index together nearly fill 16 GB of memory. | When other programs also need memory, the computer uses its disk instead, and answers become slower. | Close other programs, or use a hosted model. | Phase 6 |
 | 19 | The project cannot be installed with Python 3.15, because `onnxruntime`, which Chroma requires, does not support it yet. | `uv sync` fails when it selects Python 3.15. | Use `uv sync --python 3.14`. Remove this entry when a compatible version is released. | Phase 6 |
 | 20 | Headings that are underlined with `===` or `---` are not recognized, only those that begin with `#`. | Such a document is indexed without breadcrumbs, so its sections are harder to find and to cite. | None in the current corpus is known to be affected. Support this form when documents that use it are added. | After Phase 6 |
+| 21 | A search takes about 3 seconds in a container with 2.3 processors, nearly all of it for reranking. | Every answer is slower than on a computer with a GPU. AWS Lambda may be slower still. | Scoring one passage at a time reduced the reranking from 2.5 s to 1.4 s. Decide on this change, and measure again on Lambda. | Track B, step 1 |
+| 22 | The image build downloads the current version of both search models, without a fixed revision. | A later build could contain a changed embedding model that does not match the index. | The versions in the current image equal those on the development computer, and the search results are the same. Fix the revisions before the image is built automatically. | Track B, step 1 |
 
 The counts come from the full Tier 1 and Tier 2 corpus (see `RESULTS.md`).
 

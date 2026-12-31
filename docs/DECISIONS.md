@@ -108,3 +108,21 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Manual review found 50 of 52 answers correct and none wrong, compared with 44 correct and 6 wrong for the default. Repeated runs gave identical answers.
 - **Rejected:** 12 passages as the default. They can hold 4,958 tokens, which exceeds the 4,096-token context of the local setup. 15 passages found no additional section.
 - **Trade-off:** An answer takes a median of 7.7 s instead of 4.6 s with 6 passages, and the larger model does not fit on a laptop with 16 GB of memory.
+
+## 13. Terraform for the AWS infrastructure
+
+**Date:** 2026-12-30 | **Status:** Accepted
+
+- **Decision:** Describe all AWS resources in Terraform files under `infra/`, on the `cloud` branch only.
+- **Reason:** Every change can be reviewed before it is applied, and one command removes everything it created. The AWS account is shared with another project, so it must be clear which resources belong to Cairin.
+- **Rejected:** AWS CDK, which is mostly limited to AWS. Manual setup in the console, which cannot be reviewed, repeated, or removed reliably.
+- **Trade-off:** Terraform records its resources in a state file, which can contain secrets. The file stays out of git, and the key of the language model is entered in AWS by hand.
+
+## 14. Container image without the index
+
+**Date:** 2026-12-30 | **Status:** Accepted
+
+- **Decision:** The image contains the backend and both search models, but not the index. The index is copied to `/tmp` when a container starts. On Linux, PyTorch comes from its index of builds for processors only.
+- **Reason:** Chroma cannot open an index on a read-only disk, and only `/tmp` is writable on AWS Lambda. The documents also stay out of the image. The default Linux build of PyTorch requires NVIDIA libraries, which have no use without a GPU.
+- **Rejected:** An index inside the image. It would have to be copied to `/tmp` as well.
+- **Trade-off:** Each new container must first copy 1.7 GB, which delays its first answer.
