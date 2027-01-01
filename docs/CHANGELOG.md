@@ -4,7 +4,8 @@
 
 - Added the search in PostgreSQL and the command `cairin publish`. The quality equals that of the local index, apart from one question that should have been declined (see `RESULTS.md`).
 - Added `scripts/load_test.py`, which measures answers for several people at the same time.
-- Added the Terraform files for the application with one to three servers. They have not been applied yet.
+- Deployed the application on AWS with Terraform. All 128 questions gave the same result as on the development computer.
+- Measured simultaneous questions and automatic scaling with one to eight servers, and the failure of one server (see `RESULTS.md`).
 
 ## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
 

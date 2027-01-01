@@ -111,3 +111,21 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** Two effects were mixed. A batch pads every passage to the longest one, which wastes work without a GPU. PyTorch also started 12 threads, one for each visible processor, although only 2.3 were available. Many small steps suffer more from this than a few large ones. The separate test had been limited to three visible processors.
 - **Fix:** Without a GPU, passages are scored one at a time. The container starts three threads.
 - **Outcome:** The median search time fell from 3.1 s to 1.2 s, with identical results for 52 questions. A change must be measured in the setup that will be used, not only in a test of one part.
+
+## 13. Processor use was the wrong signal for automatic scaling
+
+**Date:** 2027-01-01 | **Phase:** Track B, load test
+
+- **Issue:** With 20 people asking at the same time, answers took 19 s, but AWS added only one server about every five minutes.
+- **Root cause:** A server searches for one question at a time, so its processors stay near 70% however long the queue is. Compared with the target of 60%, the load always looked only slightly too high.
+- **Fix:** The rule now counts the questions for each server and minute, with a target of half of what a server can answer.
+- **Outcome:** AWS requested 8 servers after 9 minutes instead of 5 after 16 minutes. The median answer time fell from 36 s with one server to 4.7 s with eight.
+
+## 14. The first Auto Scaling group of an AWS account failed to start a server
+
+**Date:** 2027-01-01 | **Phase:** Track B, first deployment
+
+- **Issue:** Terraform stopped with "Access denied" for the role of the Auto Scaling service, although AWS started the server one minute later.
+- **Root cause:** AWS creates this role together with the first Auto Scaling group of an account. It was probably not ready at the first attempt, and Terraform treats one failed attempt as final.
+- **Fix:** The group was marked as healthy with `terraform untaint`, and `terraform apply` was run again. The role remains in the account.
+- **Outcome:** The missing parts were created without replacing the running server.

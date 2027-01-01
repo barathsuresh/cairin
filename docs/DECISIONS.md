@@ -138,9 +138,9 @@ Short records of the main technical choices, their reasons, and their costs.
 
 ## 16. EC2 behind a load balancer, with one PostgreSQL database
 
-**Date:** 2027-01-01 | **Status:** Accepted, not yet built
+**Date:** 2027-01-01 | **Status:** Accepted, deployed on 2027-01-01
 
-- **Decision:** CloudFront delivers the chat page from S3 and passes questions to a load balancer. An Auto Scaling group runs one to three EC2 servers with the API and the search models. Amazon RDS for PostgreSQL holds the text, the vectors, and the word index. Terraform creates everything for a session of use and removes it afterwards. There is no login, because the application exists only for short periods.
+- **Decision:** CloudFront delivers the chat page from S3 and passes questions to a load balancer. An Auto Scaling group runs one to eight EC2 servers with the API and the search models. Amazon RDS for PostgreSQL holds the text, the vectors, and the word index. Terraform creates everything for a session of use and removes it afterwards. There is no login, because the application exists only for short periods.
 - **Reason:** Answers on Lambda took 5 to 8 s, and 44 s after a pause, because the function had too little processor power and had to copy the index. Several servers also allow tests of simultaneous requests and of automatic scaling, and they need an index that they can share.
 - **Rejected:** One EC2 server with the current index, which is cheaper but cannot show scaling. Amazon Bedrock Knowledge Bases, which would replace most of the tested search.
 - **Details:** The application has its own network. The servers have public addresses for outgoing connections, because a NAT gateway costs more than 30 US dollars a month, but accept connections only from the load balancer. The load balancer and the database are private. The first server loads the index from a file in S3 into the empty database, which needs no database snapshot and no manual step.

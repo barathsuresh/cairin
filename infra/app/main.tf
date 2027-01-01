@@ -2,7 +2,7 @@
 # of it is billed for every hour that it exists.
 #
 #   Browser -> CloudFront -> S3 (chat page)
-#                         -> load balancer -> 1 to 3 servers -> PostgreSQL, Amazon Bedrock
+#                         -> load balancer -> 1 to 8 servers -> PostgreSQL, Amazon Bedrock
 
 terraform {
   required_version = ">= 1.10"

@@ -392,3 +392,40 @@ A short trial of `scripts/load_test.py` on the development computer (12 s for ea
 | 1 | 7 | 0 | 0.55 | 1.3 s | 4.9 s |
 | 5 | 34 | 0 | 2.10 | 1.7 s | 4.9 s |
 | 10 | 55 | 0 | 2.86 | 2.0 s | 7.1 s |
+
+## Application on AWS: quality, load, and scaling
+
+**Date:** 2027-01-01 | **Setup:** CloudFront, load balancer, `c8g.xlarge` servers (4 processors, 8 GB), PostgreSQL 17 on `db.t4g.medium`, Gemma 4 31B on Amazon Bedrock, 12 passages. The questions were sent from one computer through the public address.
+
+All 128 questions, one run, two at a time, one server: 105 of 109 correct and 18 of 19 declined, with the same five failures as with the local PostgreSQL. No request failed. The median answer time was 3.2 to 4.0 s for the three sets.
+
+Load on one server (45 s for each row; the second server joined during the row with 10 people, so the row for 20 people is left out):
+
+| People at the same time | Median | 95% |
+|---|---|---|
+| 1 | 2.6 s | 4.3 s |
+| 5 | 9.1 s | 12.2 s |
+
+Twenty people at the same time, by the number of servers that answered:
+
+| Servers | Median | 95% | Answers per second |
+|---|---|---|---|
+| 1 | 36.0 s | 39.2 s | 0.54 |
+| 2 | 18.2 to 18.7 s | 20.8 to 22.0 s | 1.0 |
+| 3 | 12.2 to 12.4 s | 15.5 to 16.9 s | 1.4 to 1.5 |
+| 4 | 9.2 to 9.4 s | 12.7 to 13.9 s | 2.0 |
+| 5 (one round) | 7.3 s | 10.9 s | 2.5 |
+| 8 | 4.7 to 4.8 s | 7.5 to 7.8 s | 3.8 |
+
+In two of the three rounds with 8 servers, the rate was lower (2.1 and 2.4), because a few very slow questions extended the round. One question of 749 failed. The database used at most 54% of its processors.
+
+Scaling rules, with 20 people:
+
+| Rule | Servers requested |
+|---|---|
+| Processor use of 60% | 2, 3, 4, 5 after about 0, 5, 10, and 16 minutes |
+| 15 questions a minute for each server | 2, 4, 8 after about 0, 5, and 9 minutes |
+
+A new server answered its first question about two minutes after it was requested.
+
+One of 8 servers was terminated without warning while 10 people asked questions. Six of 195 questions failed. The load balancer stopped using the server within 22 s, and a replacement was started 36 s after the termination.

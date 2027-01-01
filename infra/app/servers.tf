@@ -139,7 +139,7 @@ resource "aws_launch_template" "server" {
 resource "aws_autoscaling_group" "servers" {
   name                = "cairin-servers"
   min_size            = 1
-  max_size            = 3
+  max_size            = 8 # The account allows 32 processors, and each server has 4.
   vpc_zone_identifier = [for subnet in aws_subnet.public : subnet.id]
   target_group_arns   = [aws_lb_target_group.servers.arn]
 
@@ -158,18 +158,22 @@ resource "aws_autoscaling_group" "servers" {
   depends_on = [aws_route_table_association.public, aws_iam_role_policy.server, aws_lb_listener.http]
 }
 
-# Adds a server when the processors are busy, and removes it when they are not.
-resource "aws_autoscaling_policy" "cpu" {
-  name                      = "cairin-cpu"
+# Adds servers when each one receives more than 15 questions a minute, which is half of what
+# it can answer. The processor use is a poor signal: it stays near 70% however long the queue
+# is, because a server searches for one question at a time.
+resource "aws_autoscaling_policy" "questions" {
+  name                      = "cairin-questions"
   autoscaling_group_name    = aws_autoscaling_group.servers.name
   policy_type               = "TargetTrackingScaling"
   estimated_instance_warmup = 180
   target_tracking_configuration {
-    target_value = 60
+    target_value = 15
     predefined_metric_specification {
-      predefined_metric_type = "ASGAverageCPUUtilization"
+      predefined_metric_type = "ALBRequestCountPerTarget"
+      resource_label         = "${aws_lb.main.arn_suffix}/${aws_lb_target_group.servers.arn_suffix}"
     }
   }
+  depends_on = [aws_lb_listener.http]
 }
 
 # Stops a forgotten application's servers after four hours. The database and the load
