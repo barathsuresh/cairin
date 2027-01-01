@@ -1,8 +1,44 @@
 # Results
 
-Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. The newest results are first; the later sections are kept as history.
+Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. Within each part, the newest results are first.
 
-## Coverage and robustness (2026-12-30)
+## Contents
+
+- [Summary](#summary)
+- [Evaluation on the full corpus](#evaluation-on-the-full-corpus)
+  - [Coverage and robustness (2026-12-30)](#coverage-and-robustness-2026-12-30)
+  - [Final local benchmark (2026-12-29)](#final-local-benchmark-2026-12-29)
+- [Early development](#early-development)
+  - [First evaluation (2026-12-28)](#first-evaluation-2026-12-28)
+  - [Answers: first trial (2026-12-28)](#answers-first-trial-2026-12-28)
+  - [Guide filter (2026-12-28)](#guide-filter-2026-12-28)
+  - [Retrieval: first check (2026-12-28)](#retrieval-first-check-2026-12-28)
+  - [Indexing (2026-12-28)](#indexing-2026-12-28)
+  - [Chunking (2026-12-28)](#chunking-2026-12-28)
+
+## Summary
+
+Results for the three question sets on the full corpus (33 guides, 136,527 chunks). 109 questions can be answered from the documents, and 19 should be declined.
+
+| Setup | Correct, manual review | Declined, as it should | Median time |
+|---|---|---|---|
+| `gemma4:31b` on a rented GPU, 12 passages | 104 / 109 | 19 / 19 | 7.5 to 7.7 s |
+| `qwen3:8b` on a laptop, 6 passages, golden set only | 44 / 52 | 7 / 8 | 5.3 s |
+
+### Terms
+
+| Term | Meaning |
+|---|---|
+| Hit | At least one expected section is among the results |
+| Recall | Share of all expected sections that were found |
+| MRR | Mean reciprocal rank: 1 if the first result is always correct, lower if correct results come later |
+| Automatic check | The answer contains the expected value or name |
+| Manual review | One reader, an AI assistant (Claude), compared the answer with its sources |
+| Median, 95% | Half, or 95%, of the answers were faster |
+
+## Evaluation on the full corpus
+
+### Coverage and robustness (2026-12-30)
 
 Two new question sets, run with `gemma4:31b` and 12 passages on the full corpus (33 guides, 136,527 chunks). The sections in the answer keys were found by scanning the pages for each fact, not with the search. Both files were fixed before their first run and were not changed after it. No setting was tuned on them, so they are an independent test of the configuration chosen in decision 12.
 
@@ -36,7 +72,7 @@ Observations from the robustness set:
 
 After the corrections listed in `CHANGELOG.md`, the 60 golden questions were repeated with the same model and settings. All answers were identical to the previous run (50 / 52 correct, 8 / 8 declined, median 7.7 s).
 
-### Number of candidates before reranking
+#### Number of candidates before reranking
 
 Hits in the first 12 results, when each search supplies 20, 30, or 50 candidates. Follow-ups are not included.
 
@@ -48,11 +84,11 @@ Hits in the first 12 results, when each search supplies 20, 30, or 50 candidates
 
 More candidates recover one question and lose another, so the setting was not changed.
 
-## Final local benchmark (2026-12-29)
+### Final local benchmark (2026-12-29)
 
 Corpus: all Tier 1 and Tier 2 guides, downloaded on 2026-12-28. Hardware: Apple M5 with 16 GB of memory. Model: `qwen3:8b` through Ollama, without its thinking step.
 
-### Corpus and ingestion
+#### Corpus and ingestion
 
 | Measure | Tier 1 | Tier 2 | Total |
 |---|---|---|---|
@@ -64,11 +100,11 @@ Corpus: all Tier 1 and Tier 2 guides, downloaded on 2026-12-28. Hardware: Apple 
 
 The index holds 136,527 chunks, of which 7,174 (5.3%) have fewer than 50 tokens. There are 132,520 distinct texts. 12,550 chunks (9.2%) contain an unclosed code fence, which means that they hold part of a split code block. The indexes use 1.7 GB, and the pages 174 MB.
 
-### Question set
+#### Question set
 
 60 questions: 52 that the guides answer, and 8 that they do not. 28 of the answerable questions are new and use everyday wording instead of the wording of the documents. The sections were found by scanning the pages, and the answer key was fixed before the first run. These scores cannot be compared with the 30-question evaluation below.
 
-### Search
+#### Search
 
 Scored on the first six results.
 
@@ -86,7 +122,7 @@ Without reranking, a search took a median of 45 ms and at most 86 ms. Reranking 
 
 One section in the key is too generous: for the question about API activity without a trail, `view-insights-events.md` describes a different feature. It was not removed after the results were seen, so the reported scores include it.
 
-### Answers
+#### Answers
 
 | Measure | Without reranking | With reranking | Final |
 |---|---|---|---|
@@ -119,7 +155,7 @@ Manual review of the 52 final answers to answerable questions, with a strict sta
 
 The support check flagged four answers. One was the policy written from memory. The others were false alarms: a parameter name in a correct claim, a number repeated from the question, and the numbers of a list. List numbers are now ignored, which leaves three.
 
-### Larger model (2026-12-30)
+#### Larger model (2026-12-30)
 
 The same questions and index were used with `gemma4:31b`, which ran on a rented Nvidia L4 through Google Colab with a context limit of 16,384 tokens. It was tested with 6 and with 12 passages in the prompt.
 
@@ -152,11 +188,11 @@ Effect of the number of passages on the search:
 - **Still declined:** The API Gateway timeout, and the HTTPS policy when only the IAM guide is selected. The search ranks the right passages too low for both.
 - **Limits:** The number of passages was chosen on the same 60 questions, so the gain may be smaller on others. One reader who knew which setup had written each answer did the manual review. `qwen3:8b` ran before list numbers were excluded from the check of names and numbers; with that change, its count is 3.
 
-### Follow-up questions
+#### Follow-up questions
 
 14 trial follow-ups were rewritten in about 0.5 to 1.2 s each. All were judged acceptable by reading them, after one line about comparisons had been added to the instructions. This was an informal check and is not part of `cairin eval`.
 
-### Guide filter
+#### Guide filter
 
 Median and longest time of each search, for 12 questions and 20 results:
 
@@ -168,83 +204,13 @@ Median and longest time of each search, for 12 questions and 20 results:
 | All 12 Tier 1 guides | 155 ms / 1,596 ms | 58 ms / 143 ms |
 | Every guide selected | 725 ms / 2,000 ms | 69 ms / 319 ms |
 
-## Chunking (2026-12-28)
+## Early development
 
-Corpus: S3 and IAM guides, 1,554 pages. Settings: 450 tokens per chunk, 60 tokens of overlap, counted with the `bge-small-en-v1.5` tokenizer.
+### First evaluation (2026-12-28)
 
-| Measure | Value |
-|---|---|
-| Chunks | 14,800 (IAM 7,460, S3 7,340) |
-| Pages without chunks | 0 |
-| Tokens per chunk: 10th percentile / median / 90th percentile | 82 / 287 / 430 |
-| Largest chunk | 450 tokens |
-| Chunks under 50 tokens | 672 (4.5%) |
-| Chunks that repeat the text of another chunk | 298 (2.0%) |
-| Chunks that contain part of a split code block | 1,479 (10.0%) |
+30 questions from `data/eval/golden.jsonl`: 24 that the S3 and IAM guides answer, and 6 that they do not. Corpus: 14,800 chunks. The sections were chosen by scanning the pages for each fact, not by using the search, and the answer key was fixed before the first run. The ten earlier questions are included, so these scores cannot be compared with the first check of the retrieval.
 
-## Indexing (2026-12-28)
-
-Corpus: S3 and IAM guides, 1,554 pages. Hardware: Apple GPU.
-
-| Run | Time |
-|---|---|
-| First ingestion, 14,800 chunks | 2 min 46 s |
-| Second ingestion, no changes | 4.5 s |
-
-## Retrieval: first check (2026-12-28)
-
-Ten questions from `data/eval/golden.jsonl`, scored on the first six results. A result is correct when both its page and its section are expected. MRR (mean reciprocal rank) is higher when the first correct result is nearer the top.
-
-The questions and their answers were written before the search existed. Reviewing the misses showed that three more sections also answer two of the questions, so they were added. Both answer keys are reported, because the second one was extended after seeing results.
-
-| Search | Hits, original key | MRR, original key | Hits, extended key | MRR, extended key |
-|---|---|---|---|---|
-| Meaning only (vectors) | 7 / 10 | 0.483 | 9 / 10 | 0.683 |
-| Exact words only (BM25) | 6 / 10 | 0.392 | 7 / 10 | 0.492 |
-| Hybrid | 8 / 10 | 0.503 | 10 / 10 | 0.703 |
-
-Effect of ignoring common words in the BM25 query (original key):
-
-| Search | Hits before | Hits after | MRR before | MRR after |
-|---|---|---|---|---|
-| Exact words only (BM25) | 5 / 10 | 6 / 10 | 0.267 | 0.392 |
-| Hybrid | 6 / 10 | 8 / 10 | 0.450 | 0.503 |
-
-- After the model had loaded, a hybrid search took between 10 and 24 ms, except for the first one (100 ms).
-- Ten questions are too few for firm conclusions. One question changes the hit rate by ten percentage points.
-
-## Guide filter (2026-12-28)
-
-Exact-word search on the same index, with both guides selected, before and after the query was corrected (see `LEARNINGS.md`, entry 6):
-
-| Question | No filter | Filter, before | Filter, after |
-|---|---|---|---|
-| "How do I lower the cost of KMS requests?" | 2 ms | 2,050 ms | 3 ms |
-| "bucket policy access IAM user role S3 object" | 11 ms | 16,800 ms | 12 ms |
-
-## Answers: first trial (2026-12-28)
-
-This was an informal check before the evaluation below. Model: `qwen3:8b` through Ollama on an Apple M5 with 16 GB of memory, with the thinking step turned off.
-
-Eight questions were sent with a trial script and a draft of the prompt:
-
-| Measure | Result |
-|---|---|
-| Time for the model to answer | 3.4 to 9.7 s |
-| Longest prompt | 2,231 tokens (context limit: 4,096) |
-| Questions outside the indexed guides that were declined | 2 of 2 |
-| Citations of sources that do not exist | 0 |
-
-Two answers cited a real page that did not support the claim, one in this trial and one in the finished chat UI:
-
-- "How does SSE-KMS differ from SSE-S3?" The answer said that SSE-KMS can use dual-layer encryption. The cited page describes that as a separate option.
-- "How do I write a bucket policy that denies requests without HTTPS?", with only the IAM guide selected. None of the six passages mentioned the condition key that the answer used, so the model should have declined. Without the filter, the correct S3 page is the first result.
-
-## First evaluation (2026-12-28)
-
-30 questions from `data/eval/golden.jsonl`: 24 that the S3 and IAM guides answer, and 6 that they do not. Corpus: 14,800 chunks. The sections were chosen by scanning the pages for each fact, not by using the search, and the answer key was fixed before the first run. The ten earlier questions are included, so these scores cannot be compared with the first check above.
-
-### Search
+#### Search
 
 Scored on the first six results. Recall is the share of all listed sections that were found. It cannot reach 1 for questions with more than six valid sections.
 
@@ -256,7 +222,7 @@ Scored on the first six results. Recall is the share of all listed sections that
 | Meaning only, with the query instruction | 21 / 24 | 0.652 | 0.785 |
 | **Hybrid, with the query instruction (adopted)** | **22 / 24** | **0.697** | **0.800** |
 
-### Answers
+#### Answers
 
 Automatic checks. "Cites an expected section" is strict: two correct answers cited valid sections that the key does not list. The key was not changed after seeing this.
 
@@ -286,3 +252,75 @@ Manual review of the 24 answerable questions:
 - **Questions to decline:** The model gave the limit of S3 Object Lambda for a question about Lambda, and based advice about DynamoDB on a sample script in the IAM guide.
 
 With its thinking step, `qwen3:8b` corrected one of the five most difficult questions (DynamoDB) and took a median of 25.5 s per answer.
+
+### Answers: first trial (2026-12-28)
+
+This was an informal check before the first evaluation. Model: `qwen3:8b` through Ollama on an Apple M5 with 16 GB of memory, with the thinking step turned off.
+
+Eight questions were sent with a trial script and a draft of the prompt:
+
+| Measure | Result |
+|---|---|
+| Time for the model to answer | 3.4 to 9.7 s |
+| Longest prompt | 2,231 tokens (context limit: 4,096) |
+| Questions outside the indexed guides that were declined | 2 of 2 |
+| Citations of sources that do not exist | 0 |
+
+Two answers cited a real page that did not support the claim, one in this trial and one in the finished chat UI:
+
+- "How does SSE-KMS differ from SSE-S3?" The answer said that SSE-KMS can use dual-layer encryption. The cited page describes that as a separate option.
+- "How do I write a bucket policy that denies requests without HTTPS?", with only the IAM guide selected. None of the six passages mentioned the condition key that the answer used, so the model should have declined. Without the filter, the correct S3 page is the first result.
+
+### Guide filter (2026-12-28)
+
+Exact-word search on the same index, with both guides selected, before and after the query was corrected (see `LEARNINGS.md`, entry 6):
+
+| Question | No filter | Filter, before | Filter, after |
+|---|---|---|---|
+| "How do I lower the cost of KMS requests?" | 2 ms | 2,050 ms | 3 ms |
+| "bucket policy access IAM user role S3 object" | 11 ms | 16,800 ms | 12 ms |
+
+### Retrieval: first check (2026-12-28)
+
+Ten questions from `data/eval/golden.jsonl`, scored on the first six results. A result is correct when both its page and its section are expected. MRR (mean reciprocal rank) is higher when the first correct result is nearer the top.
+
+The questions and their answers were written before the search existed. Reviewing the misses showed that three more sections also answer two of the questions, so they were added. Both answer keys are reported, because the second one was extended after seeing results.
+
+| Search | Hits, original key | MRR, original key | Hits, extended key | MRR, extended key |
+|---|---|---|---|---|
+| Meaning only (vectors) | 7 / 10 | 0.483 | 9 / 10 | 0.683 |
+| Exact words only (BM25) | 6 / 10 | 0.392 | 7 / 10 | 0.492 |
+| Hybrid | 8 / 10 | 0.503 | 10 / 10 | 0.703 |
+
+Effect of ignoring common words in the BM25 query (original key):
+
+| Search | Hits before | Hits after | MRR before | MRR after |
+|---|---|---|---|---|
+| Exact words only (BM25) | 5 / 10 | 6 / 10 | 0.267 | 0.392 |
+| Hybrid | 6 / 10 | 8 / 10 | 0.450 | 0.503 |
+
+- After the model had loaded, a hybrid search took between 10 and 24 ms, except for the first one (100 ms).
+- Ten questions are too few for firm conclusions. One question changes the hit rate by ten percentage points.
+
+### Indexing (2026-12-28)
+
+Corpus: S3 and IAM guides, 1,554 pages. Hardware: Apple GPU.
+
+| Run | Time |
+|---|---|
+| First ingestion, 14,800 chunks | 2 min 46 s |
+| Second ingestion, no changes | 4.5 s |
+
+### Chunking (2026-12-28)
+
+Corpus: S3 and IAM guides, 1,554 pages. Settings: 450 tokens per chunk, 60 tokens of overlap, counted with the `bge-small-en-v1.5` tokenizer.
+
+| Measure | Value |
+|---|---|
+| Chunks | 14,800 (IAM 7,460, S3 7,340) |
+| Pages without chunks | 0 |
+| Tokens per chunk: 10th percentile / median / 90th percentile | 82 / 287 / 430 |
+| Largest chunk | 450 tokens |
+| Chunks under 50 tokens | 672 (4.5%) |
+| Chunks that repeat the text of another chunk | 298 (2.0%) |
+| Chunks that contain part of a split code block | 1,479 (10.0%) |

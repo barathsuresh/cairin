@@ -45,6 +45,7 @@ Create and maintain these docs in `docs/` so decisions, benchmarks, and resume-w
 | `docs/DECISIONS.md` | Short Architecture Decision Records (ADRs): choice, rationale, alternatives rejected, and trade-offs | When selecting or changing core stack/design |
 | `docs/KNOWN_ISSUES.md` | Accepted limitations: impact, planned action, and the phase where each was found | Whenever a limitation is found, accepted, or resolved |
 | `docs/ARCHITECTURE.md` | System diagrams & deep-dive design notes (local on `main`, AWS deployment added on `cloud`) | At major phase milestones |
+| `THIRD_PARTY_NOTICES.md` | Licenses of direct dependencies, models, and fonts | When one is added, removed, or replaced |
 | `docs/CHANGELOG.md` | Concise milestone log per phase and branch | At the end of each completed phase |
 
 > Never invent or estimate numbers in `docs/RESULTS.md` or `docs/LEARNINGS.md` — record only measured outputs from real runs.
@@ -57,7 +58,11 @@ Create and maintain these docs in `docs/` so decisions, benchmarks, and resume-w
 cairin/
 ├── CLAUDE.md                 # Project architecture, branching rules & data sources
 ├── README.md                 # Setup, usage & architecture overview
+├── LICENSE                   # MIT License
+├── THIRD_PARTY_NOTICES.md    # Licenses of dependencies, models, and fonts
 ├── docs/
+│   ├── README.md             # Overview of the documentation
+│   ├── assets/icon.svg       # Icon in the README, the same as in the chat page
 │   ├── ARCHITECTURE.md       # Diagrams & deep-dive architecture docs
 │   ├── DECISIONS.md          # Lightweight ADRs (what, why, trade-offs)
 │   ├── RESULTS.md            # Eval metrics & experiment comparison tables

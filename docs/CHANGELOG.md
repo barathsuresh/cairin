@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation and License (2027-01-01, `dev`)
+
+- Added the MIT License and the third-party notices.
+- Rewrote the README, and added an overview of the documentation.
+- Arranged the results and the known issues by topic, with summaries at the top.
+
 ## Hardening after Phase 6 (2026-12-30, `dev`)
 
 - Added 68 evaluation questions in two sets: `coverage.jsonl` for guides with few or no questions, and `robustness.jsonl` for untidy wording, false assumptions, manipulation, and follow-ups.

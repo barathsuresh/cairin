@@ -2,6 +2,22 @@
 
 Significant problems, their causes, and how they were resolved.
 
+## Overview
+
+| # | Problem | Date | Phase |
+|---|---|---|---|
+| 1 | [Most corpus repositories no longer contained documentation](#1-most-corpus-repositories-no-longer-contained-documentation) | 2026-12-28 | 0 |
+| 2 | [The newest tokenizer release was incompatible with the embedding library](#2-the-newest-tokenizer-release-was-incompatible-with-the-embedding-library) | 2026-12-28 | 2 |
+| 3 | [Divider lines produced chunks without content](#3-divider-lines-produced-chunks-without-content) | 2026-12-28 | 2 |
+| 4 | [Common words misled the exact-word search](#4-common-words-misled-the-exact-word-search) | 2026-12-28 | 3 |
+| 5 | [A null character in a question caused a search error](#5-a-null-character-in-a-question-caused-a-search-error) | 2026-12-28 | 3 |
+| 6 | [A guide filter made exact-word search up to 1,500 times slower](#6-a-guide-filter-made-exact-word-search-up-to-1500-times-slower) | 2026-12-28 | 4 |
+| 7 | [Automatic scores hid wrong answers](#7-automatic-scores-hid-wrong-answers) | 2026-12-28 | 5 |
+| 8 | [A second model revealed a gap in the citation check](#8-a-second-model-revealed-a-gap-in-the-citation-check) | 2026-12-28 | 5 |
+| 9 | [A correct answer was discarded because of where its citation was](#9-a-correct-answer-was-discarded-because-of-where-its-citation-was) | 2026-12-29 | 6 |
+| 10 | [Simultaneous requests sometimes reported an empty index](#10-simultaneous-requests-sometimes-reported-an-empty-index) | 2026-12-30 | After 6 |
+| 11 | [Probing with unusual input found defects that good results had hidden](#11-probing-with-unusual-input-found-defects-that-good-results-had-hidden) | 2026-12-30 | After 6 |
+
 ## 1. Most corpus repositories no longer contained documentation
 
 **Date:** 2026-12-28 | **Phase:** 0

@@ -1,6 +1,16 @@
 # Architecture
 
-Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the local design; it is updated as each phase is completed.
+Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the local design. The `cloud` branch adds the deployment on AWS.
+
+## Contents
+
+- [Ingestion](#ingestion)
+- [Query](#query)
+- [Consistency Between the Indexes](#consistency-between-the-indexes)
+- [Answers and Citations](#answers-and-citations)
+- [Follow-up Questions](#follow-up-questions)
+- [Evaluation](#evaluation)
+- [Boundaries](#boundaries)
 
 ## Ingestion
 
@@ -23,7 +33,7 @@ React chat UI
   -> Guide filter       optional; applied inside both searches, before their result limits
   -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
   -> Reranking          a local cross-encoder scores each candidate against the question
-  -> Prompt             best 6 chunks, numbered as sources
+  -> Prompt             best 6 chunks (a setting), numbered as sources
   -> LLM                answer from the sources, or abstain
   -> Citation check     remove unknown numbers; renumber the rest in order of appearance
   -> Support check      list names and numbers that no cited passage contains
