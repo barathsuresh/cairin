@@ -99,7 +99,7 @@ flowchart TB
 
 ### Scaling
 
-AWS adds servers when each one receives more than 15 questions a minute, which is about a quarter of what it can answer since reranking became faster (`KNOWN_ISSUES.md`, issue 36). Processor use is not a suitable signal (see `LEARNINGS.md`, entry 13). A new server answers about two minutes after it is requested. A failed server is replaced automatically. About 16 minutes after the load ends, AWS begins to remove the additional servers.
+AWS adds servers when each one receives more than 30 questions a minute, which is about half of what it can answer. Processor use is not a suitable signal (see `LEARNINGS.md`, entry 13). A new server answers about two minutes after it is requested. A failed server is replaced automatically. About 16 minutes after the load ends, AWS begins to remove the additional servers.
 
 ### Network and access
 

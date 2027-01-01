@@ -51,7 +51,7 @@ The counts come from the full Tier 1 and Tier 2 corpus (see `RESULTS.md`).
 | 30 | The application on AWS has no login, and everyone who knows its address can use it. Inside the private network, CloudFront and the load balancer use HTTP. | Strangers could cause costs for Amazon Bedrock while the application exists. | Accepted by the owner, because it exists only for short periods. Add a login or a request limit before it runs permanently. | Track B, part B |
 | 31 | If a server fails suddenly, the load balancer sends questions to it for up to about 20 s. | Six of 195 questions failed in the test. The user sees an error and must ask again. | Shorten the health check, or repeat a failed question once in the chat page. | Track B, load test |
 | 33 | A server searches for one question at a time. | One server answers about 65 questions a minute, and 20 people then wait 16 s. New servers need several minutes, so a short rush is not absorbed. | Reranking now takes 0.54 s instead of 1 to 2 s (decision 18). Allow several searches at once if one server must handle more people. | Track B, load test |
-| 36 | The scaling rule still uses the capacity from before the faster reranking: 15 questions a minute for each server, now about a quarter of what one can answer. | More servers run than necessary, which costs more. | Raise the target to about 30, and measure again. | Track B, load test |
+| 36 | The scaling target was raised from 15 to 30 questions a minute for each server, because reranking became faster. The new value has not been tested on AWS. | Servers may be added later than in the recorded tests, so people may wait longer when a rush begins. | Repeat the load test at the next deployment. | Track B, load test |
 
 ### Legal
 

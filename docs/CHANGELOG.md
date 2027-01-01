@@ -1,5 +1,9 @@
 # Changelog
 
+## Higher Scaling Target (2027-01-01, `cloud`)
+
+- AWS now adds servers above 30 questions a minute for each server instead of 15. This has not been tested on AWS yet (`KNOWN_ISSUES.md`, issue 36).
+
 ## Track B, Step 7: Second Test on AWS (2027-01-01, `cloud`)
 
 - Created and removed the application with `make up` and `make down` for the first time.

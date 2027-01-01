@@ -158,7 +158,7 @@ resource "aws_autoscaling_group" "servers" {
   depends_on = [aws_route_table_association.public, aws_iam_role_policy.server, aws_lb_listener.http]
 }
 
-# Adds servers when each one receives more than 15 questions a minute, which is about a quarter
+# Adds servers when each one receives more than 30 questions a minute, which is about half
 # of what it can answer. The processor use is a poor signal: it stays near 70% however long the queue
 # is, because a server searches for one question at a time.
 resource "aws_autoscaling_policy" "questions" {
@@ -167,7 +167,7 @@ resource "aws_autoscaling_policy" "questions" {
   policy_type               = "TargetTrackingScaling"
   estimated_instance_warmup = 180
   target_tracking_configuration {
-    target_value = 15
+    target_value = 30
     predefined_metric_specification {
       predefined_metric_type = "ALBRequestCountPerTarget"
       resource_label         = "${aws_lb.main.arn_suffix}/${aws_lb_target_group.servers.arn_suffix}"
