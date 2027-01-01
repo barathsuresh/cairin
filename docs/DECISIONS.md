@@ -18,6 +18,9 @@ Short records of the main technical choices, their reasons, and their costs.
 | 10 | [Local reranking of the search results](#10-local-reranking-of-the-search-results) | 2026-12-29 | Accepted |
 | 11 | [Follow-ups are rewritten, and the client keeps the history](#11-follow-ups-are-rewritten-and-the-client-keeps-the-history) | 2026-12-29 | Accepted |
 | 12 | [A larger model with 12 passages for the best answers](#12-a-larger-model-with-12-passages-for-the-best-answers) | 2026-12-30 | Accepted |
+| 18 | [Compressed reranking model without a GPU](#18-compressed-reranking-model-without-a-gpu) | 2027-01-01 | Accepted |
+
+Decisions 13 to 17 concern the deployment on AWS and are recorded on the `cloud` branch.
 
 ## 1. Chroma as the vector store
 
@@ -125,3 +128,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Manual review found 50 of 52 answers correct and none wrong, compared with 44 correct and 6 wrong for the default. Repeated runs gave identical answers.
 - **Rejected:** 12 passages as the default. They can hold 4,958 tokens, which exceeds the 4,096-token context of the local setup. 15 passages found no additional section.
 - **Trade-off:** An answer takes a median of 7.7 s instead of 4.6 s with 6 passages, and the larger model does not fit on a laptop with 16 GB of memory.
+
+## 18. Compressed reranking model without a GPU
+
+**Date:** 2027-01-01 | **Status:** Accepted
+
+- **Decision:** Without a GPU, run the 8-bit version of the reranking model with ONNX Runtime, and score several passages at once. With a GPU, keep the full model. The choice is automatic. A model that offers no compressed version is used in full.
+- **Reason:** In a container with 4 processors, reranking took 0.27 s instead of 1.20 s. The same number of correct sections was found, and 105 of 109 answers remained correct.
+- **Rejected:** The compressed version on every computer. On an Apple GPU, the full model is faster (0.12 s instead of 0.21 s) and found one section more.
+- **Trade-off:** The order of the results can differ slightly between computers with and without a GPU. `onnxruntime`, `numpy`, and `huggingface-hub` are now direct dependencies, but other packages already required them.

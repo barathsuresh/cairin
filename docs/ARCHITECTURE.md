@@ -32,7 +32,7 @@ React chat UI
   -> Rewrite            only for follow-ups: the LLM writes a standalone question
   -> Guide filter       optional; applied inside both searches, before their result limits
   -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
-  -> Reranking          a local cross-encoder scores each candidate against the question
+  -> Reranking          a local cross-encoder scores each candidate; compressed if there is no GPU
   -> Prompt             best 6 chunks (a setting), numbered as sources
   -> LLM                answer from the sources, or abstain
   -> Citation check     remove unknown numbers; renumber the rest in order of appearance

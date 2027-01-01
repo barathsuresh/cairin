@@ -179,6 +179,7 @@ Keep defaults lightweight and local-first so everything runs without paid cloud 
 - **Vector store:** `chromadb` in persistent local mode (behind `VectorStore` protocol)
 - **Tokenizer:** `tokenizers` 0.x, to measure chunks exactly as the embedder does (1.x conflicts with `sentence-transformers`)
 - **Lexical search:** SQLite FTS5 (`sqlite3` standard library, built-in `bm25()`); always quote user terms so punctuation is not parsed as query syntax
+- **Reranking:** Local cross-encoder; the 8-bit version on `onnxruntime` when there is no GPU
 - **Embeddings:** Local `sentence-transformers` (default: `BAAI/bge-small-en-v1.5`, 512-token input limit)
 - **LLM generation:** Behind `LLMClient` protocol, with one adapter for any OpenAI-compatible endpoint (OpenAI, Ollama, OpenRouter, vLLM, etc.) set by base URL, key, and model
 - **Chat UI (primary):** React + Vite + TypeScript (`frontend/`) — decoupled over HTTP (`VITE_API_BASE_URL` → FastAPI `POST /query`), with chat history that gives follow-up questions their context, inline citations, source cards that open the passage in a side panel, and sidebar tier/source filters (built locally on `main`, deployed to **AWS Amplify** on `cloud`)

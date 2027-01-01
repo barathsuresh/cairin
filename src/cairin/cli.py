@@ -24,7 +24,7 @@ from cairin.generation.answer import answer_question, write_answer
 from cairin.generation.base import LLMError, OpenAICompatibleClient
 from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
-from cairin.retrieval.rerank import LocalReranker
+from cairin.retrieval.rerank import Reranker, load_reranker
 from cairin.retrieval.rewrite import rewrite_question
 from cairin.store.bm25 import BM25Index
 from cairin.store.vector import ChromaStore
@@ -39,9 +39,9 @@ def open_components(settings: Settings) -> tuple[LocalEmbedder, ChromaStore, BM2
     return embedder, vectors, BM25Index(settings.index_dir / "lexical.db")
 
 
-def open_reranker(settings: Settings) -> LocalReranker | None:
+def open_reranker(settings: Settings) -> Reranker | None:
     """Load the reranking model, or return None if reranking is turned off."""
-    return LocalReranker(settings.rerank_model) if settings.rerank_model else None
+    return load_reranker(settings.rerank_model) if settings.rerank_model else None
 
 
 def open_llm(settings: Settings) -> OpenAICompatibleClient:

@@ -1,5 +1,7 @@
 # Secrets
 .env
+.env.*
+!.env.example
 
 # Downloaded corpus and generated indexes; only the evaluation set is tracked
 data/*
@@ -15,6 +17,12 @@ __pycache__/
 # Frontend
 node_modules/
 dist/
+
+# Terraform: the state and the variables can contain private values
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
 
 # macOS
 .DS_Store
