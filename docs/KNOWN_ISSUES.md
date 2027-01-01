@@ -28,6 +28,7 @@ The counts come from the full Tier 1 and Tier 2 corpus (see `RESULTS.md`).
 | 12 | Answers appear only when they are complete. | The user waits about five seconds with the local model, and longer when memory is short. | Streaming was not added, because the citation check needs the complete text. Reconsider it if a slower model is used. | Phase 4 |
 | 16 | The model sometimes answers a different question from the one asked, using a passage about a related feature. | One of eight questions that should have been declined received an answer: steps for the CloudWatch agent instead of the creation of a Google Kubernetes Engine cluster. | `gemma4:31b` declined all eight. Use a model of that quality for the deployment. | Phase 5 |
 | 17 | Follow-up questions are evaluated with only five examples, and a rewrite can be wrong. | A wrong rewrite searches for the wrong thing. The chat UI displays the rewritten question, so that the user can notice it. | All five were rewritten correctly. Add examples if problems appear. | Phase 6 |
+| 35 | If a hosted model stays silent for both requests, the question fails. | With a limit of 15 s, the user sees an error after at least 30 s and must ask again. This happened once in 2,849 questions. | Accepted. Compare another model or provider if it becomes more frequent. | Track B, load test |
 
 ### Local operation
 

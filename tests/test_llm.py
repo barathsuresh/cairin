@@ -71,6 +71,29 @@ def test_failures_become_safe_messages(outcome, message):
     assert "secret" not in str(error.value) and "llm.test" not in str(error.value)
 
 
+@pytest.mark.parametrize(
+    ("retry_after", "silent", "calls"), [(0, 1, 1), (15, 1, 2), (15, 2, 2), (15, 0, 1)]
+)
+def test_silent_model_is_asked_once_more_if_configured(retry_after, silent, calls):
+    """A hosted model rarely hangs. A local model is only slow, so it is not asked twice."""
+    limits = []
+
+    def handler(request):
+        """Stay silent for the first requests, and record the time limit of each."""
+        limits.append(request.extensions["timeout"]["read"])
+        if len(limits) <= silent:
+            raise httpx.ReadTimeout("slow")
+        return reply("Hello")
+
+    client = make_client(handler, llm_retry_after=retry_after)
+    if silent < calls:
+        assert client.complete("sys", "usr") == "Hello"
+    else:
+        with pytest.raises(LLMError, match="too long"):
+            client.complete("sys", "usr")
+    assert limits == [retry_after or 180] * calls
+
+
 def test_thinking_text_is_not_part_of_the_reply():
     """Some servers return the model's thoughts first. Their citations must not count."""
     client = make_client(lambda request: reply("<think>\nMaybe [3]?\n</think>\n\nYes [1]."))

@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     llm_model: str = ""
     # Sent only when set, because some models reject this option.
     llm_reasoning_effort: str = ""
+    # Seconds after which a silent model is asked once more. 0 waits up to 180 s, once.
+    llm_retry_after: float = Field(default=0, ge=0)
 
     @model_validator(mode="after")
     def check_overlap(self) -> Self:
