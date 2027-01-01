@@ -72,7 +72,7 @@ The automatic checks can miss a wrong answer. The command therefore prints every
 Terraform creates the application for a period of use, and `make down` removes it. Decisions 16 and 17 explain the choice.
 
 ```mermaid
-flowchart LR
+flowchart TB
     U[Browser] -->|HTTPS| CF[CloudFront]
     CF --> S3P[(S3: chat page)]
     CF -->|private connection| LB[Load balancer]
