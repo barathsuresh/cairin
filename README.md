@@ -67,9 +67,9 @@ Every set was written before its first run. 109 questions can be answered from t
 | Measure | Result |
 |---|---|
 | Correct answers, automatic check | 105 of 109, both with the local index and on AWS |
-| Questions declined, as they should be | 19 of 19 with the local index, 18 of 19 on AWS |
-| Typical answer on AWS, one person | 2.6 s |
-| Typical answer on AWS, 20 people at the same time | 36.0 s with one server, 4.7 s with eight |
+| Questions declined, as they should be | 19 of 19, both with the local index and on AWS |
+| Typical answer on AWS, one person | 1.6 to 2.5 s |
+| Typical answer on AWS, 20 people at the same time | 16 s with one server, 2.7 s with eight |
 
 These results use Gemma 4 31B on Amazon Bedrock and 12 passages for each question. A smaller model on a laptop is less accurate: in a stricter review, `qwen3:8b` answered 44 of 52 questions correctly.
 

@@ -158,8 +158,8 @@ resource "aws_autoscaling_group" "servers" {
   depends_on = [aws_route_table_association.public, aws_iam_role_policy.server, aws_lb_listener.http]
 }
 
-# Adds servers when each one receives more than 15 questions a minute, which is half of what
-# it can answer. The processor use is a poor signal: it stays near 70% however long the queue
+# Adds servers when each one receives more than 15 questions a minute, which is about a quarter
+# of what it can answer. The processor use is a poor signal: it stays near 70% however long the queue
 # is, because a server searches for one question at a time.
 resource "aws_autoscaling_policy" "questions" {
   name                      = "cairin-questions"

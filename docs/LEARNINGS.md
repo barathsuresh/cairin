@@ -20,6 +20,7 @@ Significant problems, their causes, and how they were resolved.
 | 12 | [A faster setting for the reranker was slower in the real container](#12-a-faster-setting-for-the-reranker-was-slower-in-the-real-container) | 2026-12-30 | Track B, step 1 |
 | 13 | [Processor use was the wrong signal for automatic scaling](#13-processor-use-was-the-wrong-signal-for-automatic-scaling) | 2027-01-01 | Track B, load test |
 | 14 | [The first Auto Scaling group of an AWS account failed to start a server](#14-the-first-auto-scaling-group-of-an-aws-account-failed-to-start-a-server) | 2027-01-01 | Track B, first deployment |
+| 15 | [Rare, very slow answers came from the language model](#15-rare-very-slow-answers-came-from-the-language-model) | 2027-01-01 | Track B, load test |
 
 ## 1. Most corpus repositories no longer contained documentation
 
@@ -148,3 +149,12 @@ Significant problems, their causes, and how they were resolved.
 - **Root cause:** AWS creates this role together with the first Auto Scaling group of an account. It was probably not ready at the first attempt, and Terraform treats one failed attempt as final.
 - **Fix:** The group was marked as healthy with `terraform untaint`, and `terraform apply` was run again. The role remains in the account.
 - **Outcome:** The missing parts were created without replacing the running server.
+
+## 15. Rare, very slow answers came from the language model
+
+**Date:** 2027-01-01 | **Phase:** Track B, load test
+
+- **Issue:** Under load, a few answers took 30 s or much longer, and some questions failed. Neither the application nor the load balancer reported an error.
+- **Root cause:** A log of the time of each step showed that the slow part was not the search. The model on Amazon Bedrock normally replied in 0.7 s, but rarely stayed silent for up to three minutes. The application waited up to 180 s, although CloudFront ends a request after 60 s.
+- **Fix:** After 15 s of silence, the request is stopped and sent once more.
+- **Outcome:** 32 of 33 repeated requests succeeded. Failures fell from 16 of 2,791 questions to 1 of 2,849, and the slowest answer from 181.9 s to 34.4 s. Measuring each step found in one run what the total time had not shown.

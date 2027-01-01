@@ -6,6 +6,7 @@ Measured evaluation and benchmark results. Every number comes from a real run; n
 
 - [Summary](#summary)
 - [Deployment on AWS](#deployment-on-aws)
+  - [Faster reranking, and a second request to a silent model (2027-01-01)](#faster-reranking-and-a-second-request-to-a-silent-model-2027-01-01)
   - [Application on AWS: quality, load, and scaling (2027-01-01)](#application-on-aws-quality-load-and-scaling-2027-01-01)
   - [AWS Lambda, replaced (2026-12-31)](#aws-lambda-replaced-2026-12-31)
 - [Components for the deployment](#components-for-the-deployment)
@@ -31,12 +32,12 @@ Results for the three question sets on the full corpus (33 guides, 136,527 chunk
 
 | Setup | Correct | Declined, as it should | Median time |
 |---|---|---|---|
-| AWS, Gemma 4 31B, PostgreSQL, 12 passages | 105 / 109 (automatic) | 18 / 19 | 3.2 to 4.0 s |
+| AWS, Gemma 4 31B, PostgreSQL, 12 passages | 105 / 109 (automatic) | 19 / 19 | 1.7 to 2.0 s |
 | Local index, Gemma 4 31B on Amazon Bedrock, 12 passages | 105 / 109 (manual) | 19 / 19 | 0.8 to 1.0 s |
 | Local index, `gemma4:31b` on a rented GPU, 12 passages | 104 / 109 (manual) | 19 / 19 | 7.5 to 7.7 s |
 | Local index, `qwen3:8b` on a laptop, 6 passages, golden set only | 44 / 52 (manual) | 7 / 8 | 5.3 s |
 
-- **Load on AWS:** With 20 people at the same time, the median time was 36.0 s with one server and 4.7 s with eight.
+- **Load on AWS:** With 20 people at the same time, the median time was 16 s with one server and 2.6 to 2.7 s with eight.
 - **Time on AWS:** These answers were measured through the public address, two at a time. The times of the other rows do not include a network between the user and Cairin.
 - **Cost of the language model:** About 0.0005 US dollars per question on Amazon Bedrock.
 
@@ -52,6 +53,48 @@ Results for the three question sets on the full corpus (33 guides, 136,527 chunk
 | Median, 95% | Half, or 95%, of the answers were faster |
 
 ## Deployment on AWS
+
+### Faster reranking, and a second request to a silent model (2027-01-01)
+
+**Setup:** As in the next section, but with the compressed reranking model (decision 18) and a log of the time of each step. The application was tested twice: first as it was, and then with a second request to the language model after 15 s of silence (decision 19). Each test had one person for 45 s, twelve rounds of one minute with 20 people, and then all 128 questions, two at a time. Both tests started with one server.
+
+| Measure | Without second request | With second request |
+|---|---|---|
+| Failed questions, 20 people | 16 of 2,791 (0.6%) | 1 of 2,849 (0.04%) |
+| Slowest completed answer | 181.9 s | 34.4 s |
+| Language model needed more than 15 s | 44 of 2,929 | 32 of 2,999 |
+| Correct | 105 / 109 | 105 / 109 |
+| Declined, as it should be | 19 / 19 | 19 / 19 |
+| Median time of the three question sets | 1.6 to 1.7 s | 1.7 to 2.0 s |
+| Median time, one person | 2.5 s (16 answers) | 1.6 s (23 answers) |
+
+The same four questions failed the automatic check in both tests. With the second request, 33 requests were repeated, and 32 of them then succeeded. The rows with 2,929 and 2,999 questions come from the log of the servers, which also includes the questions of the other parts of the test. CloudFront ends a request after 60 s, so an answer that took 181.9 s on the server did not reach the user.
+
+Twenty people at the same time:
+
+| Servers | Median | 95% | Answers per second |
+|---|---|---|---|
+| 1, previous version | 36.0 s | 39.2 s | 0.54 |
+| 1, without second request | 15.7 to 16.3 s | 18.3 to 20.3 s | 0.9 to 1.2 |
+| 1, with second request | 15.7 to 16.3 s | 18.7 to 19.9 s | 1.0 to 1.2 |
+| 8, previous version | 4.7 to 4.8 s | 7.5 to 7.8 s | 3.8 |
+| 8, without second request | 2.4 to 2.6 s | 5.6 to 7.6 s | 3.3 to 4.6 |
+| 8, with second request | 2.6 to 2.7 s | 5.1 to 6.2 s | 5.6 to 6.6 |
+
+Time of each step in the test with the second request (2,999 questions, all numbers of servers together):
+
+| Step | Median | 95% | 99% | Longest |
+|---|---|---|---|---|
+| Waiting for other searches | 1.03 s | 14.74 s | 15.69 s | 17.59 s |
+| Both indexes | 0.40 s | 0.96 s | 1.28 s | 1.59 s |
+| Reranking | 0.54 s | 0.66 s | 0.80 s | 0.93 s |
+| Language model | 0.7 s | 4.1 s | 15.4 s | 20.3 s |
+
+Without the second request, the longest wait for the language model was 178.6 s.
+
+Automatic scaling in the same test: AWS requested 4, 5, and 8 servers about 5, 7, and 9 minutes after the load began. The first server was removed 16 minutes after the last question. The others followed one at a time, and one server remained 7 minutes later.
+
+`make up` took 15 minutes, from no application to a working one with the complete index. `make down` took 12 minutes, and only the budget alert and its cost tag remained.
 
 ### Application on AWS: quality, load, and scaling (2027-01-01)
 

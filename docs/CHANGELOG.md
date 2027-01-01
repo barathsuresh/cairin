@@ -1,5 +1,11 @@
 # Changelog
 
+## Track B, Step 7: Second Test on AWS (2027-01-01, `cloud`)
+
+- Created and removed the application with `make up` and `make down` for the first time.
+- Tested the faster reranking and the second request to a silent model with one to eight servers (see `RESULTS.md`).
+- Observed that AWS removes servers when the load ends.
+
 ## Second Request to a Silent Model (2027-01-01, `dev`, `cloud`)
 
 - Added the setting `CAIRIN_LLM_RETRY_AFTER`: a language model that stays silent for this many seconds is asked once more. It is off by default, and set to 15 seconds on AWS (decision 19).
