@@ -101,14 +101,24 @@ The tests for PostgreSQL run only if `CAIRIN_TEST_DATABASE_URL` names an empty d
 
 The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra/terraform.tfvars`, which git ignores, and sign in with `aws login`. Always read the plan before applying it.
 
-At present they create only the monthly budget with its email alerts. The deployment is being redesigned (see decision 16 in `docs/DECISIONS.md`).
+`infra/` holds what stays: the cost alerts, the container image, and a copy of the index. `infra/app/` holds the running application, which is billed by the hour. Create it to use Cairin, and destroy it afterwards.
 
 ```bash
-cd infra
-terraform init
-terraform plan
-terraform apply
+# Once, and after changes to the code or the documents
+docker exec cairin-postgres pg_dump -U postgres -d cairin -Fc --no-owner --no-acl > data/cairin.dump
+terraform -chdir=infra init && terraform -chdir=infra apply
+docker build --provenance=false -t cairin-api .   # Push it to the repository that Terraform prints
+(cd frontend && npm ci && VITE_API_BASE_URL=. npm run build)
+
+# infra/app/terraform.tfvars, which git ignores:
+#   image_digest = "sha256:<digest of the pushed image>"
+
+terraform -chdir=infra/app init
+terraform -chdir=infra/app apply                  # Create the application; prints its address
+terraform -chdir=infra/app destroy                # Remove it
 ```
+
+There is no login: everyone who knows the address can use Cairin while it exists, and each answer costs money. The servers stop after four hours, but the database and the load balancer are billed until `destroy`.
 
 ## Documentation
 

@@ -4,6 +4,7 @@
 
 - Added the search in PostgreSQL and the command `cairin publish`. The quality equals that of the local index, apart from one question that should have been declined (see `RESULTS.md`).
 - Added `scripts/load_test.py`, which measures answers for several people at the same time.
+- Added the Terraform files for the application with one to three servers. They have not been applied yet.
 
 ## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
 
