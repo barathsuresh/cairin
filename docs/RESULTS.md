@@ -14,6 +14,7 @@ Measured evaluation and benchmark results. Every number comes from a real run; n
   - [Gemma 4 31B on Amazon Bedrock (2026-12-31)](#gemma-4-31b-on-amazon-bedrock-2026-12-31)
   - [Container on the local computer (2026-12-30)](#container-on-the-local-computer-2026-12-30)
 - [Evaluation on the full corpus](#evaluation-on-the-full-corpus)
+  - [Compressed reranking model in the application (2027-01-01)](#compressed-reranking-model-in-the-application-2027-01-01)
   - [Coverage and robustness (2026-12-30)](#coverage-and-robustness-2026-12-30)
   - [Final local benchmark (2026-12-29)](#final-local-benchmark-2026-12-29)
 - [Early development](#early-development)
@@ -120,7 +121,7 @@ Reranking took longer in this test than in normal requests, whose whole duration
 
 ### Compressed reranking model (2027-01-01)
 
-**Setup:** Linux container on the development computer with 4 processors and 4 threads, 105 questions, candidates from PostgreSQL, first 12 results. The compressed model is the int8 version (23 MB) from the same page and revision as the current one, run with ONNX Runtime. It is not used by the application yet.
+**Setup:** Linux container on the development computer with 4 processors and 4 threads, 105 questions, candidates from PostgreSQL, first 12 results. The compressed model is the int8 version (23 MB) from the same page and revision as the current one, run with ONNX Runtime. This was the trial before the version in the application (see [Compressed reranking model in the application](#compressed-reranking-model-in-the-application-2027-01-01)).
 
 | Method | Correct section found | MRR | Median time | Longest time |
 |---|---|---|---|---|
@@ -129,7 +130,7 @@ Reranking took longer in this test than in normal requests, whose whole duration
 | Compressed model, one passage at a time | 98 / 105 | 0.717 | 0.32 s | 0.50 s |
 | Compressed model, four passages side by side | 98 / 105 | 0.717 | 0.28 s | 0.45 s |
 
-The first 12 results of both models share 95.7% of the passages. No question gained or lost a correct section. The correct passage is placed slightly lower on average. The effect on the written answers and the speed on AWS have not been measured.
+The first 12 results of both models share 95.7% of the passages. No question gained or lost a correct section. The correct passage is placed slightly lower on average. The speed on AWS has not been measured.
 
 ### Search in PostgreSQL instead of Chroma and SQLite (2027-01-01)
 
@@ -213,6 +214,30 @@ Reranking took 2.8 s of the 2.9 s that a search needed when its stages were time
 With 32 passages together, 2, 3, and 6 threads took about the same time. The adopted settings are one passage and three threads in the container. The search output remained identical for all 52 questions. On a computer with a GPU, 32 passages are still scored together.
 
 ## Evaluation on the full corpus
+
+### Compressed reranking model in the application (2027-01-01)
+
+The application uses the compressed version (8 bits, 23 MB) of the reranking model when the computer has no GPU (decision 18). Both versions sorted the same stored candidates for 105 questions, and the first 12 results were scored. The candidates came from an index in PostgreSQL with the same documents.
+
+| Computer | Version | Correct section found | MRR | Median time | Longest time |
+|---|---|---|---|---|---|
+| Linux container, 4 processors | Full | 98 / 105 | 0.740 | 1.20 s | 1.42 s |
+| **Linux container, 4 processors** | **Compressed (adopted)** | **98 / 105** | **0.717** | **0.27 s** | **0.45 s** |
+| **Apple M5 with GPU** | **Full (kept)** | **98 / 105** | **0.740** | **0.12 s** | **0.15 s** |
+| Apple M5, processor only | Compressed | 97 / 105 | 0.725 | 0.21 s | 0.35 s |
+
+The compressed version gives slightly different scores on the two computers, although the file is the same. The last row was measured with a trial script, and the others that use the compressed version with the finished code. The first row scores 32 passages together. The deployment scored one at a time, which took 0.76 s.
+
+All 128 questions were then answered with the compressed version, the local index, 12 passages, and Gemma 4 31B on Amazon Bedrock (one run, automatic checks):
+
+| Set | Correct | Declined, as it should | Hit rate | MRR |
+|---|---|---|---|---|
+| golden | 50 / 52 | 8 / 8 | 0.962 | 0.722 |
+| coverage | 38 / 40 | 5 / 5 | 0.950 | 0.779 |
+| robustness | 17 / 17 | 6 / 6 | 0.882 | 0.639 |
+| **Total** | **105 / 109** | **19 / 19** | | |
+
+With the full version, the same model and settings also gave 105 and 19 (run of 2026-12-31).
 
 ### Coverage and robustness (2026-12-30)
 

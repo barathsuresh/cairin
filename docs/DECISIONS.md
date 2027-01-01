@@ -23,6 +23,7 @@ Short records of the main technical choices, their reasons, and their costs.
 | 15 | [Lambda event function with the web adapter, and no stored model key](#15-lambda-event-function-with-the-web-adapter-and-no-stored-model-key) | 2026-12-31 | Replaced by decision 16 on 2027-01-01 |
 | 16 | [EC2 behind a load balancer, with one PostgreSQL database](#16-ec2-behind-a-load-balancer-with-one-postgresql-database) | 2027-01-01 | Accepted, deployed on 2027-01-01 |
 | 17 | [Documents are prepared locally and published to PostgreSQL](#17-documents-are-prepared-locally-and-published-to-postgresql) | 2027-01-01 | Accepted |
+| 18 | [Compressed reranking model without a GPU](#18-compressed-reranking-model-without-a-gpu) | 2027-01-01 | Accepted |
 
 ## 1. Chroma as the vector store
 
@@ -176,3 +177,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Several servers need one shared index. The database then only answers searches, and local development and the offline tests need no database server.
 - **Rejected:** Ingestion directly into PostgreSQL, which would need a second version of the code that tracks files. A BM25 formula in SQL: it was better on its own (91 instead of 83 of 105 questions), but equal after reranking (98), and took three times as long.
 - **Trade-off:** A change to the documents needs two steps. Searches may wait while a new index is published, which took 28 s.
+
+## 18. Compressed reranking model without a GPU
+
+**Date:** 2027-01-01 | **Status:** Accepted
+
+- **Decision:** Without a GPU, run the 8-bit version of the reranking model with ONNX Runtime, and score several passages at once. With a GPU, keep the full model. The choice is automatic. A model that offers no compressed version is used in full.
+- **Reason:** In a container with 4 processors, reranking took 0.27 s instead of 1.20 s. The same number of correct sections was found, and 105 of 109 answers remained correct.
+- **Rejected:** The compressed version on every computer. On an Apple GPU, the full model is faster (0.12 s instead of 0.21 s) and found one section more.
+- **Trade-off:** The order of the results can differ slightly between computers with and without a GPU. `onnxruntime`, `numpy`, and `huggingface-hub` are now direct dependencies, but other packages already required them.

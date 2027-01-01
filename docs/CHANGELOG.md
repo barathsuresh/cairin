@@ -1,5 +1,9 @@
 # Changelog
 
+## Faster Reranking without a GPU (2027-01-01, `dev`, `cloud`)
+
+- Added the compressed version of the reranking model, which is used when the computer has no GPU.
+
 ## Documentation and License (2027-01-01, `cloud`)
 
 - Added the MIT License and the third-party notices.

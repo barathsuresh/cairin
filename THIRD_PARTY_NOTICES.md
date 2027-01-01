@@ -11,6 +11,9 @@ The tables list the direct dependencies. The licenses were read from the install
 | [Chroma](https://github.com/chroma-core/chroma) | Apache-2.0 |
 | [FastAPI](https://github.com/fastapi/fastapi) | MIT |
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause |
+| [Hugging Face Hub](https://github.com/huggingface/huggingface_hub) | Apache-2.0 |
+| [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause, with parts under other permissive licenses |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT |
 | [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT |
 | [PyTorch](https://github.com/pytorch/pytorch) | BSD-3-Clause, with parts under other permissive licenses |
 | [Sentence Transformers](https://github.com/huggingface/sentence-transformers) | Apache-2.0 |
