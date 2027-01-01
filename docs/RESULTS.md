@@ -335,3 +335,28 @@ Manual review of the 24 answerable questions:
 - **Questions to decline:** The model gave the limit of S3 Object Lambda for a question about Lambda, and based advice about DynamoDB on a sample script in the IAM guide.
 
 With its thinking step, `qwen3:8b` corrected one of the five most difficult questions (DynamoDB) and took a median of 25.5 s per answer.
+
+## AWS Lambda: first measurements
+
+**Date:** 2026-12-31 | **Setup:** arm64, 3,008 MB, Gemma 4 31B on Amazon Bedrock, 12 passages. Few requests, so the times are only a first indication. The evaluation sets have not been run on Lambda.
+
+| Measurement | Time |
+|---|---|
+| First start after the image was pushed, until the server was ready | 108 s (the request then reached the limit of 120 s) |
+| First answer after a new start, image already used before | 43.9 s |
+| Later answers (6 questions) | 5.7 to 7.8 s |
+
+Parts of one start and one search, measured inside the function:
+
+| Part | Time |
+|---|---|
+| Import of boto3, PyTorch, Sentence Transformers, and Chroma | 19.3 s |
+| Copy of the index from S3 | 22.0 s |
+| Opening the index and both models | 0.9 s |
+| Search by meaning and by words, after the first search | 0.35 s |
+| Reranking of 38 passages, 2 threads, one at a time (the configured setting) | 7.8 to 8.1 s |
+| Same, 1 thread | 11.5 to 11.6 s |
+| Same, 8 passages at a time | 10.0 to 10.1 s |
+| Same, without oneDNN | 7.8 s |
+
+Reranking took longer in this test than in normal requests, whose whole duration was often below 6 s. The reason is unknown.

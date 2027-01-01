@@ -3,11 +3,7 @@
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
-# Passes requests from AWS Lambda to the API. It does nothing outside of Lambda.
-FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 AS adapter
-
 FROM python:3.14-slim
-COPY --from=adapter /lambda-adapter /opt/extensions/lambda-adapter
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 
@@ -33,11 +29,12 @@ cli.LocalEmbedder(s.embedding_model); cli.open_reranker(s)" \
     && chmod -R a+rX /opt/models
 ENV HF_HUB_OFFLINE=1
 
-# Chroma must be able to write to its index, and only /tmp is writable on AWS Lambda.
+# Chroma must be able to write to its index. Every user can write to /tmp.
 ENV CAIRIN_INDEX_DIR=/tmp/indexes HOME=/tmp
 
 # PyTorch starts one thread for each processor that it can see, which may be more than the
-# container may use. The search is then several times slower. Three suit 4 GB on AWS Lambda.
+# container may use. The search is then several times slower. Set this to the
+# number of processors of the container.
 ENV OMP_NUM_THREADS=3
 
 USER 1000

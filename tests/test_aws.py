@@ -49,7 +49,7 @@ def test_index_is_copied_with_its_folders(tmp_path):
 
 
 def test_existing_index_is_not_copied_again(tmp_path):
-    """Lambda can restart the program and keep the disk."""
+    """The server keeps its disk when it is stopped."""
     s3 = FakeS3(FILES)
     download_index(s3, "b", tmp_path / "indexes")
     download_index(s3, "b", tmp_path / "indexes")
@@ -73,7 +73,7 @@ def test_empty_bucket_is_an_error(tmp_path):
 
 
 def test_each_request_gets_a_key_from_the_current_permissions(monkeypatch):
-    """The permissions of a Lambda function change over time, so a stored key would expire."""
+    """The credentials of a server change over time, so a stored key would expire."""
     monkeypatch.setenv("AWS_REGION", "us-east-1")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "fake")
     monkeypatch.setenv("AWS_SESSION_TOKEN", "fake")

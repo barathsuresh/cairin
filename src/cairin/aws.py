@@ -1,8 +1,8 @@
 """
-Starts the API on AWS Lambda.
+Starts the API on AWS.
 
 The index comes from S3, and the key of the language model from the permissions
-of the function. Everything else is the same as in `cairin serve`.
+of the server. Everything else is the same as in `cairin serve`.
 """
 
 import logging
@@ -13,7 +13,8 @@ from typing import Any
 
 import httpx
 
-logger = logging.getLogger(__name__)
+# The name is fixed, because __name__ is "__main__" when this module is started.
+logger = logging.getLogger("cairin.aws")
 
 
 def download_index(s3: Any, bucket: str, target: Path) -> None:
@@ -63,7 +64,7 @@ def main() -> None:
     started = time.perf_counter()
     download_index(boto3.client("s3"), os.environ["CAIRIN_INDEX_BUCKET"], settings.index_dir)
     logger.info("The index was ready after %.1f s.", time.perf_counter() - started)
-    # Only the web adapter inside the same container connects to this address.
+    # Users reach this address only through a private connection to the server.
     start_server(settings, OpenAICompatibleClient(settings, auth=bedrock_auth), "127.0.0.1", 8000)
 
 

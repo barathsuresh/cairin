@@ -1,5 +1,11 @@
 # Changelog
 
+## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
+
+- Deployed the backend as a private Lambda function that copies the index from S3 when it starts. It needs no stored key for Amazon Bedrock.
+- Measured the first answers on AWS. They are correct but slower than planned (see `RESULTS.md` and `KNOWN_ISSUES.md`).
+- Removed the Lambda deployment on 2027-01-01, and selected EC2 with PostgreSQL instead (decision 16).
+
 ## Track B, Step 3: Model on Amazon Bedrock (2026-12-31, `cloud`)
 
 - Ran all 128 evaluation questions with Gemma 4 31B on Amazon Bedrock. The quality equals that of the same model on Colab, and the answers are much faster. No change in the code was needed.

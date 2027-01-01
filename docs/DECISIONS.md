@@ -129,9 +129,18 @@ Short records of the main technical choices, their reasons, and their costs.
 
 ## 15. Lambda event function with the web adapter, and no stored model key
 
-**Date:** 2026-12-31 | **Status:** Accepted, not yet deployed
+**Date:** 2026-12-31 | **Status:** Replaced by decision 16 on 2027-01-01
 
 - **Decision:** Run the container as an AWS Lambda event function. The Lambda Web Adapter passes HTTP requests to the API. The index is copied from S3 at the start. Each request to Amazon Bedrock is signed with a new short-term key, which is calculated from the permissions of the function.
 - **Reason:** There is no compute charge while nobody asks. The same container also runs elsewhere. Without a stored key, there is no key that can leak or expire.
 - **Rejected:** Lambda Web Functions, which accept only `.zip` packages. SnapStart, which would shorten the start but allows only 512 MB of disk for an index of 1.7 GB, and charges for the stored snapshot all the time. A long-term key in Parameter Store, which would have to be protected and replaced.
-- **Trade-off:** The first answer after a pause is slow. The time must be measured on AWS.
+- **Trade-off:** The first answer after a pause takes about 44 s (see `docs/RESULTS.md`).
+
+## 16. EC2 behind a load balancer, with one PostgreSQL database
+
+**Date:** 2027-01-01 | **Status:** Accepted, not yet built
+
+- **Decision:** CloudFront delivers the chat page from S3 and passes questions to a load balancer. An Auto Scaling group runs one to three EC2 servers with the API and the search models. Amazon RDS for PostgreSQL holds the text, the vectors, and the word index. Terraform creates everything for a session of use and removes it afterwards. There is no login; only one internet address is allowed.
+- **Reason:** Answers on Lambda took 5 to 8 s, and 44 s after a pause, because the function had too little processor power and had to copy the index. Several servers also allow tests of simultaneous requests and of automatic scaling, and they need an index that they can share.
+- **Rejected:** One EC2 server with the current index, which is cheaper but cannot show scaling. Amazon Bedrock Knowledge Bases, which would replace most of the tested search.
+- **Trade-off:** The servers, the load balancer, and the database cost money for every hour that they exist. PostgreSQL has no BM25 ranking, so the quality of the search must be measured again.
