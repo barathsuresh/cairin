@@ -1,14 +1,24 @@
 # Changelog
 
-## Track B: Search in PostgreSQL (2027-01-01, `cloud`)
+## Documentation and License (2027-01-01, `cloud`)
 
-- Added the search in PostgreSQL and the command `cairin publish`. The quality equals that of the local index, apart from one question that should have been declined (see `RESULTS.md`).
-- Added `scripts/load_test.py`, which measures answers for several people at the same time.
+- Added the MIT License and the third-party notices.
+- Rewrote the README, and added an overview of the documentation.
+- Arranged the results and the known issues by topic, with summaries at the top.
+- Added the deployment on AWS to the architecture.
+
+## Track B, Step 6: Application on AWS and Load Tests (2027-01-01, `cloud`)
+
 - Deployed the application on AWS with Terraform. All 128 questions gave the same result as on the development computer.
 - Measured simultaneous questions and automatic scaling with one to eight servers, and the failure of one server (see `RESULTS.md`).
 - Removed the application and its stored files from AWS. Only the budget remains.
 - Tested a compressed reranking model locally.
 - Added a `Makefile` to build, create, and remove the application.
+
+## Track B, Step 5: Search in PostgreSQL (2027-01-01, `cloud`)
+
+- Added the search in PostgreSQL and the command `cairin publish`. The quality equals that of the local index, apart from one question that should have been declined (see `RESULTS.md`).
+- Added `scripts/load_test.py`, which measures answers for several people at the same time.
 
 ## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
 

@@ -1,6 +1,17 @@
 # Architecture
 
-Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the local design; it is updated as each phase is completed.
+Cairin has two independent flows. Ingestion prepares documents in advance, and the query flow answers questions from the prepared indexes. This document describes the local design first, and then the deployment on AWS.
+
+## Contents
+
+- [Ingestion](#ingestion)
+- [Query](#query)
+- [Consistency Between the Indexes](#consistency-between-the-indexes)
+- [Answers and Citations](#answers-and-citations)
+- [Follow-up Questions](#follow-up-questions)
+- [Evaluation](#evaluation)
+- [Deployment on AWS](#deployment-on-aws)
+- [Boundaries](#boundaries)
 
 ## Ingestion
 
@@ -23,7 +34,7 @@ React chat UI
   -> Guide filter       optional; applied inside both searches, before their result limits
   -> Hybrid retrieval   top 20 from each index, merged by Reciprocal Rank Fusion; duplicates removed
   -> Reranking          a local cross-encoder scores each candidate against the question
-  -> Prompt             best 6 chunks, numbered as sources
+  -> Prompt             best 6 chunks (a setting), numbered as sources
   -> LLM                answer from the sources, or abstain
   -> Citation check     remove unknown numbers; renumber the rest in order of appearance
   -> Support check      list names and numbers that no cited passage contains
@@ -56,8 +67,50 @@ Each question lists every section that answers it, a pattern that a correct answ
 
 The automatic checks can miss a wrong answer. The command therefore prints every answer for review.
 
+## Deployment on AWS
+
+Terraform creates the application for a period of use, and `make down` removes it. Decisions 16 and 17 explain the choice.
+
+```mermaid
+flowchart LR
+    U[Browser] -->|HTTPS| CF[CloudFront]
+    CF --> S3P[(S3: chat page)]
+    CF -->|private connection| LB[Load balancer]
+    LB --> SV[1 to 8 EC2 servers:<br/>API and search models]
+    SV --> DB[(RDS PostgreSQL:<br/>shared index)]
+    SV --> BR[Amazon Bedrock:<br/>Gemma 4 31B]
+```
+
+| Part | Purpose |
+|---|---|
+| CloudFront | The only public address. It delivers the chat page and passes `/query` and `/health` to the load balancer. |
+| S3 | Holds the chat page, and a copy of the index for the first start. |
+| Application Load Balancer | Sends each question to the server with the fewest open questions, and stops using a server that does not answer. |
+| EC2 Auto Scaling group | Runs one to eight `c8g.xlarge` servers. Each one holds both search models and searches for one question at a time. |
+| RDS for PostgreSQL | Holds the text, the vectors (pgvector), and the word index. All servers share it. |
+| Amazon Bedrock | Writes the answers. Each request is signed with a short-term key, so no key is stored. |
+| ECR, Secrets Manager, CloudWatch | Hold the container image, the database password, and the logs of seven days. |
+
+### Start
+
+1. Terraform creates the network, the database, the load balancer, the first server, and the website.
+2. The first server finds an empty database and loads the index from S3 in one transaction. Later servers skip this step.
+3. The server starts the container. The load balancer uses it after two successful health checks.
+
+### Scaling
+
+AWS adds servers when each one receives more than 15 questions a minute, which is half of what it can answer. Processor use is not a suitable signal (see `LEARNINGS.md`, entry 13). A new server answers about two minutes after it is requested. A failed server is replaced automatically.
+
+### Network and access
+
+The load balancer and the database have no public address. The servers have one for outgoing connections only, and accept connections only from the load balancer. There is no login, and CloudFront and the load balancer use HTTP inside the private network (see `KNOWN_ISSUES.md`, issue 30).
+
+### Cost control
+
+The servers stop four hours after the application is created. The database and the load balancer are billed until `make down`. A monthly budget, which remains after the removal, sends an email when the limit is approached.
+
 ## Boundaries
 
-- The embedder, vector store, and LLM client sit behind small protocols, so the cloud deployment can replace them.
-- The code in `src/cairin/` contains no AWS-specific logic. Corpus details belong in `scripts/fetch_data.py`, `data/`, and the documentation.
+- The embedder, vector store, and LLM client sit behind small protocols, so the deployment on AWS can replace them.
+- The code in `src/cairin/` does not depend on the topic of the documents. `aws.py` is the only module for AWS; it starts the API there and signs the requests to Amazon Bedrock. Corpus details belong in `scripts/fetch_data.py`, `data/`, and the documentation.
 - The citation check confirms that a cited source exists. It does not prove that the source supports the claim; evaluation covers that.

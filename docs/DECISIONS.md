@@ -2,6 +2,28 @@
 
 Short records of the main technical choices, their reasons, and their costs.
 
+## Overview
+
+| # | Decision | Date | Status |
+|---|---|---|---|
+| 1 | [Chroma as the vector store](#1-chroma-as-the-vector-store) | 2026-12-28 | Accepted |
+| 2 | [SQLite FTS5 for lexical search](#2-sqlite-fts5-for-lexical-search) | 2026-12-28 | Accepted |
+| 3 | [One OpenAI-compatible LLM client](#3-one-openai-compatible-llm-client) | 2026-12-28 | Accepted |
+| 4 | [`bge-small-en-v1.5` embeddings with 450-token chunks](#4-bge-small-en-v15-embeddings-with-450-token-chunks) | 2026-12-28 | Accepted |
+| 5 | [Display-only chat history first](#5-display-only-chat-history-first) | 2026-12-28 | Completed in Phase 6 (see decision 11) |
+| 6 | [Live AWS documentation as the corpus](#6-live-aws-documentation-as-the-corpus) | 2026-12-28 | Accepted |
+| 7 | [Direct HTTP calls to the language model](#7-direct-http-calls-to-the-language-model) | 2026-12-28 | Accepted |
+| 8 | [An answer without valid citations is not shown](#8-an-answer-without-valid-citations-is-not-shown) | 2026-12-28 | Accepted |
+| 9 | [Keep the prompt and the model after the first evaluation](#9-keep-the-prompt-and-the-model-after-the-first-evaluation) | 2026-12-28 | Accepted |
+| 10 | [Local reranking of the search results](#10-local-reranking-of-the-search-results) | 2026-12-29 | Accepted |
+| 11 | [Follow-ups are rewritten, and the client keeps the history](#11-follow-ups-are-rewritten-and-the-client-keeps-the-history) | 2026-12-29 | Accepted |
+| 12 | [A larger model with 12 passages for the best answers](#12-a-larger-model-with-12-passages-for-the-best-answers) | 2026-12-30 | Accepted |
+| 13 | [Terraform for the AWS infrastructure](#13-terraform-for-the-aws-infrastructure) | 2026-12-30 | Accepted |
+| 14 | [Container image without the index](#14-container-image-without-the-index) | 2026-12-30 | Accepted |
+| 15 | [Lambda event function with the web adapter, and no stored model key](#15-lambda-event-function-with-the-web-adapter-and-no-stored-model-key) | 2026-12-31 | Replaced by decision 16 on 2027-01-01 |
+| 16 | [EC2 behind a load balancer, with one PostgreSQL database](#16-ec2-behind-a-load-balancer-with-one-postgresql-database) | 2027-01-01 | Accepted, deployed on 2027-01-01 |
+| 17 | [Documents are prepared locally and published to PostgreSQL](#17-documents-are-prepared-locally-and-published-to-postgresql) | 2027-01-01 | Accepted |
+
 ## 1. Chroma as the vector store
 
 **Date:** 2026-12-28 | **Status:** Accepted
