@@ -19,6 +19,7 @@ CAIRIN_FINAL_TOP_K=${final_top_k}
 CAIRIN_LLM_BASE_URL=${bedrock_url}
 CAIRIN_LLM_MODEL=${answer_model}
 CAIRIN_LLM_REASONING_EFFORT=none
+CAIRIN_LLM_RETRY_AFTER=15
 SETTINGS
 
 postgres() {

@@ -29,6 +29,7 @@ The counts come from the full Tier 1 and Tier 2 corpus (see `RESULTS.md`).
 | 16 | The model sometimes answers a different question from the one asked, using a passage about a related feature. | One of eight questions that should have been declined received an answer: steps for the CloudWatch agent instead of the creation of a Google Kubernetes Engine cluster. | `gemma4:31b` declined all eight. Use a model of that quality for the deployment. | Phase 5 |
 | 17 | Follow-up questions are evaluated with only five examples, and a rewrite can be wrong. | A wrong rewrite searches for the wrong thing. The chat UI displays the rewritten question, so that the user can notice it. | All five were rewritten correctly. Add examples if problems appear. | Phase 6 |
 | 28 | For a question about the price of one instance class, the model sometimes says that the price is missing and adds the price of another class, instead of declining. This happened in 5 of 5 attempts with PostgreSQL, and in 1 of 5 with the local index. | The answer is honest, but the evaluation counts it as wrong, and a hasty reader could use the wrong price. | Watch for it in the next evaluation. Adjust the prompt if it happens with other questions. | Track B, PostgreSQL |
+| 35 | If a hosted model stays silent for both requests, the question fails. | With a limit of 15 s, the user sees an error after at least 30 s and must ask again. This happened once in 2,849 questions. | Accepted. Compare another model or provider if it becomes more frequent. | Track B, load test |
 
 ### Local operation
 

@@ -1,5 +1,6 @@
 """The language model interface, and a client for OpenAI-compatible endpoints."""
 
+import logging
 import re
 from collections.abc import Callable
 from typing import Protocol
@@ -7,6 +8,8 @@ from typing import Protocol
 import httpx
 
 from cairin.config import Settings
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(Exception):
@@ -51,14 +54,30 @@ class OpenAICompatibleClient:
         self._options = {"model": settings.llm_model, "temperature": 0}
         if settings.llm_reasoning_effort:
             self._options["reasoning_effort"] = settings.llm_reasoning_effort
+        self._retry = settings.llm_retry_after > 0
         key = settings.llm_api_key.get_secret_value()
         self._http = httpx.Client(
             base_url=settings.llm_base_url,
             headers={"Authorization": f"Bearer {key}"} if key else {},
-            timeout=httpx.Timeout(180, connect=5),
+            timeout=httpx.Timeout(settings.llm_retry_after or 180, connect=5),
             transport=transport,
             auth=auth,
         )
+
+    def _send(self, body: dict) -> httpx.Response:
+        """
+        Send a request, and repeat it once if the model stays silent and this is configured.
+
+        A hosted model sometimes hangs, although it answers the same request quickly
+        the next time.
+        """
+        try:
+            return self._http.post("chat/completions", json=body)
+        except httpx.ReadTimeout:
+            if not self._retry:
+                raise
+            logger.warning("The language model did not respond in time. Asking once more.")
+            return self._http.post("chat/completions", json=body)
 
     def complete(self, system: str, user: str) -> str:
         """
@@ -70,9 +89,7 @@ class OpenAICompatibleClient:
         """
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
         try:
-            response = self._http.post(
-                "chat/completions", json={**self._options, "messages": messages}
-            )
+            response = self._send({**self._options, "messages": messages})
             response.raise_for_status()
             choice = response.json()["choices"][0]
             text = re.sub(

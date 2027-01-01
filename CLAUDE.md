@@ -226,6 +226,7 @@ CAIRIN_LLM_BASE_URL=https://api.openai.com/v1
 CAIRIN_LLM_API_KEY=
 CAIRIN_LLM_MODEL=
 CAIRIN_LLM_REASONING_EFFORT=   # optional; "none" turns off thinking in models such as Qwen3
+CAIRIN_LLM_RETRY_AFTER=0        # seconds until a silent model is asked once more; 0: never (AWS: 15)
 
 # Frontend (in frontend/.env.example)
 VITE_API_BASE_URL=http://localhost:8000

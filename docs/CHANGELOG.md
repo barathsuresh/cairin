@@ -1,5 +1,9 @@
 # Changelog
 
+## Second Request to a Silent Model (2027-01-01, `dev`, `cloud`)
+
+- Added the setting `CAIRIN_LLM_RETRY_AFTER`: a language model that stays silent for this many seconds is asked once more. It is off by default, and set to 15 seconds on AWS (decision 19).
+
 ## Time of Each Step in the Log (2027-01-01, `dev`, `cloud`)
 
 - `cairin serve` now logs how long each question takes: rewriting, waiting for the search, both indexes, reranking, and the language model. The question itself is not logged.

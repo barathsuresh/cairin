@@ -24,6 +24,7 @@ Short records of the main technical choices, their reasons, and their costs.
 | 16 | [EC2 behind a load balancer, with one PostgreSQL database](#16-ec2-behind-a-load-balancer-with-one-postgresql-database) | 2027-01-01 | Accepted, deployed on 2027-01-01 |
 | 17 | [Documents are prepared locally and published to PostgreSQL](#17-documents-are-prepared-locally-and-published-to-postgresql) | 2027-01-01 | Accepted |
 | 18 | [Compressed reranking model without a GPU](#18-compressed-reranking-model-without-a-gpu) | 2027-01-01 | Accepted |
+| 19 | [A silent language model is asked once more](#19-a-silent-language-model-is-asked-once-more) | 2027-01-01 | Accepted |
 
 ## 1. Chroma as the vector store
 
@@ -186,3 +187,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** In a container with 4 processors, reranking took 0.27 s instead of 1.20 s. The same number of correct sections was found, and 105 of 109 answers remained correct.
 - **Rejected:** The compressed version on every computer. On an Apple GPU, the full model is faster (0.12 s instead of 0.21 s) and found one section more.
 - **Trade-off:** The order of the results can differ slightly between computers with and without a GPU. `onnxruntime`, `numpy`, and `huggingface-hub` are now direct dependencies, but other packages already required them.
+
+## 19. A silent language model is asked once more
+
+**Date:** 2027-01-01 | **Status:** Accepted
+
+- **Decision:** If the setting `CAIRIN_LLM_RETRY_AFTER` is above zero and the model sends nothing for that many seconds, the request is stopped and sent once more. The default is zero: wait up to 180 s, and do not repeat.
+- **Reason:** A hosted model (Gemma 4 31B on Amazon Bedrock) sometimes stayed silent for minutes, although half of its replies took 0.7 s or less. With a limit of 15 s, 1 of 2,849 questions failed in a load test, instead of 16 of 2,791.
+- **Rejected:** The same limit for every model. A local model can need longer than 15 s for a normal answer, especially when it must first be loaded. More than one repetition, because the user would wait even longer.
+- **Trade-off:** A normal reply that takes longer than the limit is also stopped and requested again, which costs time and is paid for twice.
