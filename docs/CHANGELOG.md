@@ -1,5 +1,9 @@
 # Changelog
 
+## Time of Each Step in the Log (2027-01-01, `dev`)
+
+- `cairin serve` now logs how long each question takes: rewriting, waiting for the search, both indexes, reranking, and the language model. The question itself is not logged.
+
 ## Faster Reranking without a GPU (2027-01-01, `dev`)
 
 - Added the compressed version of the reranking model, which is used when the computer has no GPU.

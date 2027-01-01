@@ -214,6 +214,9 @@ def serve(port: Annotated[int, typer.Option(help="Port on this computer.")] = 80
 
     from cairin.api.app import create_app
 
+    # The number of the thread shows which lines belong to the same question.
+    logging.basicConfig(format="%(asctime)s [%(thread)d] %(message)s")
+    logging.getLogger("cairin").setLevel(logging.INFO)
     settings = Settings()
     llm = open_llm(settings)
     embedder, vectors, lexical = open_components(settings)
