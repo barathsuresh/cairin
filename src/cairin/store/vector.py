@@ -20,6 +20,7 @@ class ChromaStore:
 
     def __init__(self, path: Path, model_name: str) -> None:
         """Open the store, or create it if it does not exist. Usage reports are disabled."""
+        self.model_name = model_name
         client = chromadb.PersistentClient(path, ChromaSettings(anonymized_telemetry=False))
         self._collection = client.get_or_create_collection(
             "chunks",
@@ -45,6 +46,14 @@ class ChromaStore:
             metadatas=records,
             embeddings=vectors,
         )
+
+    def embeddings(self, chunk_ids: Sequence[str]) -> dict[str, list[float]]:
+        """Return the stored vectors of the given chunks by ID, for a copy of the index."""
+        found = self._collection.get(ids=list(chunk_ids), include=["embeddings"])
+        return {
+            chunk_id: vector.tolist()
+            for chunk_id, vector in zip(found["ids"], found["embeddings"], strict=True)
+        }
 
     def delete_file(self, tier: str, source: str, file_path: str) -> None:
         """Remove every chunk of one file. Do nothing if there are none."""

@@ -360,3 +360,35 @@ Parts of one start and one search, measured inside the function:
 | Same, without oneDNN | 7.8 s |
 
 Reranking took longer in this test than in normal requests, whose whole duration was often below 6 s. The reason is unknown.
+
+## Search in PostgreSQL instead of Chroma and SQLite
+
+**Date:** 2027-01-01 | **Setup:** PostgreSQL 17 with pgvector in Docker on the development computer, 136,527 chunks, 12 passages, reranking on. The same vectors were used in both, so the corpus is identical.
+
+Comparison of the rankings for the search by words (105 questions with a known section and without history):
+
+| Search by words | Found alone, first 20 | Found after fusion and reranking, first 12 | Median time |
+|---|---|---|---|
+| SQLite FTS5 (BM25) | 86 | 99 | 49 ms |
+| PostgreSQL `ts_rank` with length correction (selected) | 83 | 98 | 60 ms |
+| PostgreSQL, BM25 formula in SQL | 91 | 98 | 193 ms |
+
+The search by meaning returned 99.3% of the same chunks as Chroma, in 2 ms. The database uses 798 MB; the local index uses 1.9 GB.
+
+All 128 questions, answered by Gemma 4 31B on Amazon Bedrock (one run, automatic checks):
+
+| Set | Correct, PostgreSQL | Correct, local index | Declined as it should, PostgreSQL | Local index |
+|---|---|---|---|---|
+| golden | 50 / 52 | 50 / 52 | 7 / 8 | 8 / 8 |
+| coverage | 38 / 40 | 38 / 40 | 5 / 5 | 5 / 5 |
+| robustness | 17 / 17 | 17 / 17 | 6 / 6 | 6 / 6 |
+
+The four wrong answers are the same as before. The question that was not declined asks for a price. The answer said that the price is not in the documents, and added the price of another instance class (known issue 28).
+
+A short trial of `scripts/load_test.py` on the development computer (12 s for each row, one server) shows only that the test works:
+
+| People at the same time | Answers | Failures | Answers per second | Median | 95% |
+|---|---|---|---|---|---|
+| 1 | 7 | 0 | 0.55 | 1.3 s | 4.9 s |
+| 5 | 34 | 0 | 2.10 | 1.7 s | 4.9 s |
+| 10 | 55 | 0 | 2.86 | 2.0 s | 7.1 s |

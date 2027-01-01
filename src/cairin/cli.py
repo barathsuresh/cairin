@@ -26,17 +26,28 @@ from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
 from cairin.retrieval.rerank import LocalReranker
 from cairin.retrieval.rewrite import rewrite_question
+from cairin.store.base import VectorSearch, WordSearch
 from cairin.store.bm25 import BM25Index
 from cairin.store.vector import ChromaStore
 
 app = typer.Typer(help="Answer questions from a document collection, with cited sources.")
 
 
-def open_components(settings: Settings) -> tuple[LocalEmbedder, ChromaStore, BM25Index]:
-    """Load the embedding model and open both search indexes."""
-    embedder = LocalEmbedder(settings.embedding_model, settings.query_instruction)
+def open_local_index(settings: Settings) -> tuple[ChromaStore, BM25Index]:
+    """Open both parts of the local index, which ingestion writes."""
     vectors = ChromaStore(settings.index_dir / "chroma", settings.embedding_model)
-    return embedder, vectors, BM25Index(settings.index_dir / "lexical.db")
+    return vectors, BM25Index(settings.index_dir / "lexical.db")
+
+
+def open_components(settings: Settings) -> tuple[LocalEmbedder, VectorSearch, WordSearch]:
+    """Load the embedding model, and open the index in PostgreSQL or on this computer."""
+    embedder = LocalEmbedder(settings.embedding_model, settings.query_instruction)
+    if url := settings.database_url.get_secret_value():
+        from cairin.store.postgres import PostgresVectors, PostgresWords, open_pool
+
+        pool = open_pool(url)
+        return embedder, PostgresVectors(pool, settings.embedding_model), PostgresWords(pool)
+    return embedder, *open_local_index(settings)
 
 
 def open_reranker(settings: Settings) -> LocalReranker | None:
@@ -73,13 +84,26 @@ def ingest(
     settings = Settings()
     count = load_token_counter(settings.embedding_model)
     try:
-        report = run_ingestion(tier, settings, count, *open_components(settings))
+        embedder = LocalEmbedder(settings.embedding_model, settings.query_instruction)
+        report = run_ingestion(tier, settings, count, embedder, *open_local_index(settings))
     except (FileNotFoundError, ValueError) as error:
         raise typer.BadParameter(str(error)) from error
     typer.echo(
         f"{report.indexed_files} files indexed ({report.chunks} chunks), "
         f"{report.unchanged_files} unchanged, {report.removed_files} removed"
     )
+
+
+@app.command()
+def publish() -> None:
+    """Copy the local index to the PostgreSQL database in CAIRIN_DATABASE_URL."""
+    from cairin.store.postgres import publish as copy_index
+
+    settings = Settings()
+    url = settings.database_url.get_secret_value()
+    if not url:
+        raise typer.BadParameter("CAIRIN_DATABASE_URL is not set")
+    typer.echo(f"{copy_index(url, *open_local_index(settings))} chunks published")
 
 
 @app.command()

@@ -20,9 +20,9 @@ dependencies = [
 [project.scripts]
 cairin = "cairin.cli:app"
 
-# Needed only on AWS: to read the index from S3, and to sign in to Amazon Bedrock.
+# Needed only on AWS: to sign in to Amazon Bedrock, and to search in PostgreSQL.
 [project.optional-dependencies]
-aws = ["aws-bedrock-token-generator>=1.1", "boto3>=1.40"]
+aws = ["aws-bedrock-token-generator>=1.1", "psycopg[binary,pool]>=3.2"]
 
 [dependency-groups]
 dev = ["cairin[aws]", "pytest>=8", "ruff>=0.9"]

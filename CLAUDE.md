@@ -71,11 +71,12 @@ cairin/
 ├── .env.example              # Environment variable template (no real secrets)
 ├── .gitignore                # Must ignore .env, data/ (except data/eval/), .venv/, node_modules/
 ├── scripts/
-│   └── fetch_data.py         # Resumable downloader for the Tier 1/2/3 guides
+│   ├── fetch_data.py         # Resumable downloader for the Tier 1/2/3 guides
+│   └── load_test.py          # Simultaneous questions (`cloud` only)
 ├── src/
 │   └── cairin/
 │       ├── __init__.py
-│       ├── aws.py            # Start on AWS Lambda: index from S3, keys for Bedrock (`cloud` only)
+│       ├── aws.py            # Start on AWS: keys for Bedrock (`cloud` only)
 │       ├── config.py         # Pydantic Settings loaded from env / .env
 │       ├── models.py         # Shared dataclasses/schemas (Document, Chunk, SearchResult, Answer)
 │       ├── ingestion/
@@ -88,9 +89,10 @@ cairin/
 │       │   ├── base.py       # Embedder protocol
 │       │   └── providers.py  # Local (sentence-transformers) / API embedders
 │       ├── store/
-│       │   ├── base.py       # VectorStore protocol
+│       │   ├── base.py       # Protocols for both searches
 │       │   ├── vector.py     # Chroma persistent store
-│       │   └── bm25.py       # BM25 index on SQLite FTS5
+│       │   ├── bm25.py       # BM25 index on SQLite FTS5
+│       │   └── postgres.py   # Shared index in PostgreSQL, and the copy to it (`cloud` only)
 │       ├── retrieval/
 │       │   ├── hybrid.py     # RRF (Reciprocal Rank Fusion) over vector + BM25
 │       │   ├── rewrite.py    # Rewrite follow-ups as standalone questions (Phase 6)
@@ -127,6 +129,8 @@ cairin/
 └── tests/
     ├── conftest.py           # Small corpus with real indexes, shared by several tests
     ├── test_aws.py
+    ├── test_load_test.py
+    ├── test_postgres.py      # Skipped without CAIRIN_TEST_DATABASE_URL
     ├── test_cli.py
     ├── test_models.py        # Wrappers of the embedder and reranker
     ├── test_markdown.py
@@ -193,6 +197,7 @@ Keep defaults lightweight and local-first so everything runs without paid cloud 
 # Paths
 CAIRIN_DATA_DIR=./data
 CAIRIN_INDEX_DIR=./data/indexes
+CAIRIN_DATABASE_URL=           # optional PostgreSQL with a published index; empty: local index
 
 # Chunking
 CAIRIN_CHUNK_SIZE=450          # max tokens per chunk, breadcrumb included (embedder limit: 512)

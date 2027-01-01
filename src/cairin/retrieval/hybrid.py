@@ -7,8 +7,7 @@ from cairin.config import Settings
 from cairin.embeddings.base import Embedder
 from cairin.models import SearchResult
 from cairin.retrieval.rerank import Reranker
-from cairin.store.base import VectorStore
-from cairin.store.bm25 import BM25Index
+from cairin.store.base import VectorSearch, WordSearch
 
 
 def reciprocal_rank_fusion(
@@ -43,8 +42,8 @@ class HybridRetriever:
         self,
         settings: Settings,
         embedder: Embedder,
-        vectors: VectorStore,
-        lexical: BM25Index,
+        vectors: VectorSearch,
+        lexical: WordSearch,
         reranker: Reranker | None = None,
     ) -> None:
         """Keep the search components and the configured result limits."""

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     data_dir: Path = Path("./data")
     index_dir: Path = Path("./data/indexes")
 
+    # Address of a PostgreSQL database with a published index. Searches use it instead of
+    # the local index. Empty: the local index is used.
+    database_url: SecretStr = SecretStr("")
+
     # Measured in tokens. The embedder ignores input beyond 512 tokens, so the
     # default leaves room for the special tokens that it adds.
     chunk_size: int = Field(default=450, gt=0)

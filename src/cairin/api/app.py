@@ -12,7 +12,7 @@ from cairin.generation.base import LLMClient, LLMError
 from cairin.models import SearchResult
 from cairin.retrieval.hybrid import HybridRetriever
 from cairin.retrieval.rewrite import Turn, rewrite_question
-from cairin.store.bm25 import BM25Index
+from cairin.store.base import WordSearch
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +111,7 @@ class QueryResponse(BaseModel):
     unsupported: list[str]
 
 
-def create_app(retriever: HybridRetriever, lexical: BM25Index, llm: LLMClient) -> FastAPI:
+def create_app(retriever: HybridRetriever, lexical: WordSearch, llm: LLMClient) -> FastAPI:
     """
     Build the service around components that are already open.
 

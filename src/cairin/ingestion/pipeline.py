@@ -8,8 +8,8 @@ from cairin.config import Settings
 from cairin.embeddings.base import Embedder
 from cairin.ingestion.loader import load_documents
 from cairin.models import Chunk
-from cairin.store.base import VectorStore
 from cairin.store.bm25 import BM25Index
+from cairin.store.vector import ChromaStore
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ def ingest(
     settings: Settings,
     count: TokenCounter,
     embedder: Embedder,
-    vectors: VectorStore,
+    vectors: ChromaStore,
     lexical: BM25Index,
 ) -> IngestReport:
     """

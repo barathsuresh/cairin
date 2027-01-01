@@ -144,3 +144,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Answers on Lambda took 5 to 8 s, and 44 s after a pause, because the function had too little processor power and had to copy the index. Several servers also allow tests of simultaneous requests and of automatic scaling, and they need an index that they can share.
 - **Rejected:** One EC2 server with the current index, which is cheaper but cannot show scaling. Amazon Bedrock Knowledge Bases, which would replace most of the tested search.
 - **Trade-off:** The servers, the load balancer, and the database cost money for every hour that they exist. PostgreSQL has no BM25 ranking, so the quality of the search must be measured again.
+
+## 17. Documents are prepared locally and published to PostgreSQL
+
+**Date:** 2027-01-01 | **Status:** Accepted
+
+- **Decision:** Ingestion still writes the local index (Chroma and SQLite). `cairin publish` copies it to PostgreSQL with pgvector in one transaction. If `CAIRIN_DATABASE_URL` is set, searches use PostgreSQL. The search by words uses the built-in `ts_rank` with a correction for the length of the text.
+- **Reason:** Several servers need one shared index. The database then only answers searches, and local development and the offline tests need no database server.
+- **Rejected:** Ingestion directly into PostgreSQL, which would need a second version of the code that tracks files. A BM25 formula in SQL: it was better on its own (91 instead of 83 of 105 questions), but equal after reranking (98), and took three times as long.
+- **Trade-off:** A change to the documents needs two steps. Searches may wait while a new index is published, which took 28 s.

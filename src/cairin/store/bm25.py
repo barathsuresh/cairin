@@ -2,7 +2,7 @@
 
 import re
 import sqlite3
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import astuple, fields
 from pathlib import Path
 from threading import Lock
@@ -42,6 +42,18 @@ END;
 """
 
 
+def topic_words(question: str) -> list[str]:
+    """
+    Return the words of a question that say something about its topic.
+
+    Common words are left out, unless the question contains nothing else.
+    """
+    # SQLite ends a query at a null character, which would leave a quote open.
+    words = question.replace("\0", " ").split()
+    words = [word for word in words if re.search(r"[^\W_]", word)]
+    return [word for word in words if word.lower().strip(".,;:!?") not in STOP_WORDS] or words
+
+
 def match_expression(question: str) -> str:
     """
     Convert a question into an FTS5 query that matches any of its words.
@@ -49,14 +61,8 @@ def match_expression(question: str) -> str:
     FTS5 gives a meaning to many characters; for example, "s3:PutObject" would
     search a column named "s3". Quoting each word makes it plain text. A quoted
     word that contains punctuation is matched as a phrase, in the same order.
-
-    Common words are left out, unless the question contains nothing else.
     """
-    # SQLite ends a query at a null character, which would leave a quote open.
-    words = question.replace("\0", " ").split()
-    words = [word for word in words if re.search(r"[^\W_]", word)]
-    topic_words = [word for word in words if word.lower().strip(".,;:!?") not in STOP_WORDS]
-    return " OR ".join('"' + word.replace('"', '""') + '"' for word in topic_words or words)
+    return " OR ".join('"' + word.replace('"', '""') + '"' for word in topic_words(question))
 
 
 class BM25Index:
@@ -89,6 +95,11 @@ class BM25Index:
             return self._connection.execute(
                 "SELECT DISTINCT tier, source FROM files ORDER BY tier, source"
             ).fetchall()
+
+    def chunks(self) -> Iterator[Chunk]:
+        """Return every indexed chunk, for a copy of the index."""
+        for row in self._connection.execute(f"SELECT {COLUMNS} FROM chunks ORDER BY id"):
+            yield Chunk(*row)
 
     def replace_file(
         self, tier: str, source: str, file_path: str, version: str, chunks: Sequence[Chunk]

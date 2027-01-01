@@ -82,6 +82,21 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file <settings file> -v "$PWD/data/
 
 The settings file must not set `CAIRIN_INDEX_DIR`, and must not contain comments after values.
 
+## PostgreSQL
+
+Several servers can share one index in PostgreSQL with the pgvector extension. Documents are still indexed locally, and then copied to the database:
+
+```bash
+docker run -d --name cairin-postgres -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD=local -e POSTGRES_DB=cairin --shm-size 1g pgvector/pgvector:pg17
+uv sync --extra aws
+export CAIRIN_DATABASE_URL=postgresql://postgres:local@localhost:5433/cairin
+uv run cairin publish                             # Replace the index in the database
+uv run cairin serve                               # Searches now use the database
+uv run python scripts/load_test.py http://localhost:8000
+```
+
+The tests for PostgreSQL run only if `CAIRIN_TEST_DATABASE_URL` names an empty database, because they replace its tables.
+
 ## AWS
 
 The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra/terraform.tfvars`, which git ignores, and sign in with `aws login`. Always read the plan before applying it.

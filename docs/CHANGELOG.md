@@ -1,5 +1,10 @@
 # Changelog
 
+## Track B: Search in PostgreSQL (2027-01-01, `cloud`)
+
+- Added the search in PostgreSQL and the command `cairin publish`. The quality equals that of the local index, apart from one question that should have been declined (see `RESULTS.md`).
+- Added `scripts/load_test.py`, which measures answers for several people at the same time.
+
 ## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
 
 - Deployed the backend as a private Lambda function that copies the index from S3 when it starts. It needs no stored key for Amazon Bedrock.
