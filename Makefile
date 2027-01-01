@@ -19,7 +19,7 @@ dump:
 	docker exec cairin-postgres pg_dump -U postgres -d cairin -Fc --no-owner --no-acl > data/cairin.dump.new
 	mv data/cairin.dump.new data/cairin.dump
 
-# Create the application and print its address. It is billed by the hour until `make down`.
+# Create the application and print its address. It is billed until `make down`.
 up: storage push app
 
 storage:
@@ -38,6 +38,7 @@ app:
 	terraform -chdir=infra/app init -input=false
 	terraform -chdir=infra/app apply
 
-# Remove everything that is billed by the hour. The image and the index copy stay.
+# Remove the application, the image, and the index copy. Only the free cost alerts stay.
 down:
 	terraform -chdir=infra/app destroy
+	terraform -chdir=infra destroy -target=aws_ecr_repository.api -target=aws_s3_bucket.index

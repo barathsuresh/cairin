@@ -1,5 +1,5 @@
-# Files that stay between two uses of Cairin: the container image and a copy of the index.
-# They cost a few cents a month. Everything that is billed by the hour is in infra/app.
+# Files that the application needs: the container image and a copy of the index. They cost
+# a few cents a month. Everything that is billed by the hour is in infra/app.
 
 data "aws_caller_identity" "current" {}
 

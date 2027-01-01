@@ -101,13 +101,13 @@ The tests for PostgreSQL run only if `CAIRIN_TEST_DATABASE_URL` names an empty d
 
 The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra/terraform.tfvars`, which git ignores, and sign in with `aws login`. Always read the plan before applying it.
 
-`infra/` holds what stays: the cost alerts, the container image, and a copy of the index. `infra/app/` holds the running application, which is billed by the hour. Create it to use Cairin, and destroy it afterwards.
+`infra/` holds the cost alerts, the container image, and a copy of the index. `infra/app/` holds the running application, which is billed by the hour. Create it to use Cairin, and destroy it afterwards.
 
 ```bash
 make build    # After changes to the code: build the image and the chat page
 make dump     # After changes to the documents: copy the index to data/cairin.dump
 make up       # Create the application; prints its address
-make down     # Remove it
+make down     # Remove everything except the cost alerts
 ```
 
 Run `make build` and `make dump` once before the first `make up`. `make dump` uses the `cairin-postgres` container from the PostgreSQL section.
