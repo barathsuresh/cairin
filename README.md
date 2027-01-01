@@ -82,6 +82,17 @@ docker run --rm -p 127.0.0.1:8000:8000 --env-file <settings file> -v "$PWD/data/
 
 The settings file must not set `CAIRIN_INDEX_DIR`, and must not contain comments after values.
 
+## AWS
+
+The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra/terraform.tfvars`, which git ignores, and sign in with `aws login`. Always read the plan before applying it.
+
+```bash
+cd infra
+terraform init
+terraform plan
+terraform apply
+```
+
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md): how the system is designed

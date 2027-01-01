@@ -66,6 +66,7 @@ cairin/
 │   └── CHANGELOG.md          # Milestone log across phases & branches
 ├── Dockerfile                # Backend image for AWS (`cloud` branch only)
 ├── .dockerignore             # Allows only the code into the image
+├── infra/                    # Terraform files for AWS (`cloud` branch only)
 ├── pyproject.toml            # Dependencies & tool config (ruff, pytest)
 ├── .env.example              # Environment variable template (no real secrets)
 ├── .gitignore                # Must ignore .env, data/ (except data/eval/), .venv/, node_modules/

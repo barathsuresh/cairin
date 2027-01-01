@@ -1,5 +1,10 @@
 # Changelog
 
+## Track B, Step 2: Cost Alerts (2026-12-30, `cloud`)
+
+- Added the first Terraform files, and created a monthly budget of 5 US dollars for Cairin with email alerts.
+- Activated the `project` tag for cost reports, so that the costs of the two projects in the account can be separated.
+
 ## Track B, Step 1: Container (2026-12-30, `cloud`)
 
 - Added a container image of the backend, and tested it with limits similar to AWS Lambda.
