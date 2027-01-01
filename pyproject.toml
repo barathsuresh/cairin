@@ -20,8 +20,12 @@ dependencies = [
 [project.scripts]
 cairin = "cairin.cli:app"
 
+# Needed only on AWS: to read the index from S3, and to sign in to Amazon Bedrock.
+[project.optional-dependencies]
+aws = ["aws-bedrock-token-generator>=1.1", "boto3>=1.40"]
+
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.9"]
+dev = ["cairin[aws]", "pytest>=8", "ruff>=0.9"]
 
 [build-system]
 requires = ["hatchling"]
@@ -35,6 +39,7 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 [tool.uv.sources]
+cairin = { workspace = true }
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [tool.hatch.build.targets.wheel]

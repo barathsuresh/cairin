@@ -75,6 +75,7 @@ cairin/
 ├── src/
 │   └── cairin/
 │       ├── __init__.py
+│       ├── aws.py            # Start on AWS Lambda: index from S3, keys for Bedrock (`cloud` only)
 │       ├── config.py         # Pydantic Settings loaded from env / .env
 │       ├── models.py         # Shared dataclasses/schemas (Document, Chunk, SearchResult, Answer)
 │       ├── ingestion/
@@ -125,6 +126,7 @@ cairin/
 │       └── robustness.jsonl  # Untidy, misleading, manipulative, and follow-up questions
 └── tests/
     ├── conftest.py           # Small corpus with real indexes, shared by several tests
+    ├── test_aws.py
     ├── test_cli.py
     ├── test_models.py        # Wrappers of the embedder and reranker
     ├── test_markdown.py

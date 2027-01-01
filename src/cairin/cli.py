@@ -21,7 +21,7 @@ from cairin.eval.metrics import (
     score_retrieval,
 )
 from cairin.generation.answer import answer_question, write_answer
-from cairin.generation.base import LLMError, OpenAICompatibleClient
+from cairin.generation.base import LLMClient, LLMError, OpenAICompatibleClient
 from cairin.ingestion.pipeline import ingest as run_ingestion
 from cairin.retrieval.hybrid import HybridRetriever
 from cairin.retrieval.rerank import LocalReranker
@@ -50,6 +50,17 @@ def open_llm(settings: Settings) -> OpenAICompatibleClient:
         return OpenAICompatibleClient(settings)
     except ValueError as error:
         raise typer.BadParameter(str(error)) from error
+
+
+def start_server(settings: Settings, llm: LLMClient, host: str, port: int) -> None:
+    """Load the models, open the indexes, and serve requests until the program is stopped."""
+    import uvicorn
+
+    from cairin.api.app import create_app
+
+    embedder, vectors, lexical = open_components(settings)
+    retriever = HybridRetriever(settings, embedder, vectors, lexical, open_reranker(settings))
+    uvicorn.run(create_app(retriever, lexical, llm), host=host, port=port)
 
 
 @app.command()
@@ -214,12 +225,5 @@ def serve(
     By default it accepts connections only from this computer, because it has no
     login. A container needs the host 0.0.0.0, and must then restrict access itself.
     """
-    import uvicorn
-
-    from cairin.api.app import create_app
-
     settings = Settings()
-    llm = open_llm(settings)
-    embedder, vectors, lexical = open_components(settings)
-    retriever = HybridRetriever(settings, embedder, vectors, lexical, open_reranker(settings))
-    uvicorn.run(create_app(retriever, lexical, llm), host=host, port=port)
+    start_server(settings, open_llm(settings), host, port)

@@ -86,12 +86,20 @@ The settings file must not set `CAIRIN_INDEX_DIR`, and must not contain comments
 
 The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra/terraform.tfvars`, which git ignores, and sign in with `aws login`. Always read the plan before applying it.
 
+The container image must be in the ECR repository before the function can be created, so the repository comes first. Build the image with `--provenance=false`, because Lambda accepts only a single image manifest.
+
 ```bash
 cd infra
 terraform init
+terraform apply -target=aws_ecr_repository.api   # first time only
+docker build --provenance=false -t cairin-api ..
+# Push the image to the repository, and write its digest to terraform.tfvars:
+# image_digest = "sha256:..."
 terraform plan
 terraform apply
 ```
+
+`terraform apply` also uploads the local index. Stop all local Cairin programs before that.
 
 ## Documentation
 

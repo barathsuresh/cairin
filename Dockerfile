@@ -3,7 +3,11 @@
 
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
+# Passes requests from AWS Lambda to the API. It does nothing outside of Lambda.
+FROM public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 AS adapter
+
 FROM python:3.14-slim
+COPY --from=adapter /lambda-adapter /opt/extensions/lambda-adapter
 COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 
@@ -12,17 +16,20 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=ne
 
 # The dependencies form their own layer, so a change in the code does not reinstall them.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-dev --extra aws --no-install-project
 
 COPY README.md ./
 COPY src ./src
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --extra aws --no-editable
 ENV PATH=/app/.venv/bin:$PATH
 
 # Load the default models once to store them. Later starts do not need the internet.
+# The build stops if a model has changed, because its vectors might not match the index.
 ENV HF_HOME=/opt/models
 RUN python -c "from cairin import cli; s = cli.Settings(); \
 cli.LocalEmbedder(s.embedding_model); cli.open_reranker(s)" \
+    && test -d /opt/models/hub/models--BAAI--bge-small-en-v1.5/snapshots/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a \
+    && test -d /opt/models/hub/models--cross-encoder--ms-marco-MiniLM-L6-v2/snapshots/233902d25c440f23af6f7d6e94d2946bac0bee0a \
     && chmod -R a+rX /opt/models
 ENV HF_HUB_OFFLINE=1
 

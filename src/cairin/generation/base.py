@@ -1,6 +1,7 @@
 """The language model interface, and a client for OpenAI-compatible endpoints."""
 
 import re
+from collections.abc import Callable
 from typing import Protocol
 
 import httpx
@@ -31,12 +32,18 @@ class OpenAICompatibleClient:
     The provider is chosen only by the configured base URL, key, and model.
     """
 
-    def __init__(self, settings: Settings, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        transport: httpx.BaseTransport | None = None,
+        auth: Callable[[httpx.Request], httpx.Request] | None = None,
+    ) -> None:
         """
         Prepare the connection. Raise ValueError if no model is configured.
 
         `transport` lets tests replace the network. The long read timeout allows
-        for a local model that must first be loaded into memory.
+        for a local model that must first be loaded into memory. `auth` signs each
+        request, for providers whose keys are valid only for a short time.
         """
         if not settings.llm_model:
             raise ValueError("Set CAIRIN_LLM_MODEL to generate answers.")
@@ -50,6 +57,7 @@ class OpenAICompatibleClient:
             headers={"Authorization": f"Bearer {key}"} if key else {},
             timeout=httpx.Timeout(180, connect=5),
             transport=transport,
+            auth=auth,
         )
 
     def complete(self, system: str, user: str) -> str:

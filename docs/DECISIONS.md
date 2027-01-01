@@ -126,3 +126,12 @@ Short records of the main technical choices, their reasons, and their costs.
 - **Reason:** Chroma cannot open an index on a read-only disk, and only `/tmp` is writable on AWS Lambda. The documents also stay out of the image. The default Linux build of PyTorch requires NVIDIA libraries, which have no use without a GPU.
 - **Rejected:** An index inside the image. It would have to be copied to `/tmp` as well.
 - **Trade-off:** Each new container must first copy 1.7 GB, which delays its first answer.
+
+## 15. Lambda event function with the web adapter, and no stored model key
+
+**Date:** 2026-12-31 | **Status:** Accepted, not yet deployed
+
+- **Decision:** Run the container as an AWS Lambda event function. The Lambda Web Adapter passes HTTP requests to the API. The index is copied from S3 at the start. Each request to Amazon Bedrock is signed with a new short-term key, which is calculated from the permissions of the function.
+- **Reason:** There is no compute charge while nobody asks. The same container also runs elsewhere. Without a stored key, there is no key that can leak or expire.
+- **Rejected:** Lambda Web Functions, which accept only `.zip` packages. SnapStart, which would shorten the start but allows only 512 MB of disk for an index of 1.7 GB, and charges for the stored snapshot all the time. A long-term key in Parameter Store, which would have to be protected and replaced.
+- **Trade-off:** The first answer after a pause is slow. The time must be measured on AWS.
