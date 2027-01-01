@@ -44,7 +44,7 @@ The engine works with any collection of Markdown documents. The first one is the
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Ingestion
         D[Markdown documents] --> C[Chunks with headings] --> I[(Search index)]
     end
