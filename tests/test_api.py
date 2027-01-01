@@ -1,5 +1,6 @@
 """Tests for the HTTP endpoints, with a fake search and a fake language model."""
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -75,6 +76,21 @@ def test_query_returns_the_answer_and_source_cards(service):
             }
         ],
     }
+
+
+def test_time_of_each_step_is_logged_without_the_question(service, caplog):
+    """The log shows which step was slow. A question can be private, so it is left out."""
+    caplog.set_level("INFO", logger="cairin")
+    service[0].post("/query", json={"question": "Secret plan?"})
+    assert re.search(r"Answered in \d+\.\d s: rewriting .* s, search .* s, model .* s", caplog.text)
+    assert "Secret" not in caplog.text
+
+
+def test_failure_of_the_model_is_logged_with_its_time(service, caplog):
+    """A time limit can then be told apart from an immediate refusal."""
+    service[2].reply = LLMError("No connection.")
+    service[0].post("/query", json={"question": "Why?"})
+    assert re.search(r"No connection\. Failed after \d+\.\d s\.", caplog.text)
 
 
 def test_follow_up_is_rewritten_before_the_search(service):

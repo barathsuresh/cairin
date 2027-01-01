@@ -1,13 +1,17 @@
 """Combines search by meaning with search by exact words."""
 
+import logging
 from collections.abc import Iterable, Sequence
 from threading import Lock
+from time import perf_counter
 
 from cairin.config import Settings
 from cairin.embeddings.base import Embedder
 from cairin.models import SearchResult
 from cairin.retrieval.rerank import Reranker
 from cairin.store.base import VectorSearch, WordSearch
+
+logger = logging.getLogger(__name__)
 
 
 def reciprocal_rank_fusion(
@@ -62,12 +66,20 @@ class HybridRetriever:
         Searches run one at a time, because the models and the database connection
         are shared between the threads of the API.
         """
+        start = perf_counter()
         with self._lock:
+            began = perf_counter()
             by_meaning = self._vectors.search(
                 self._embedder.embed_query(question), self._settings.vector_top_k, sources
             )
             by_words = self._lexical.search(question, self._settings.bm25_top_k, sources)
             results = reciprocal_rank_fusion([by_meaning, by_words])
+            found = perf_counter()
             if self._reranker:
                 results = self._reranker.rerank(question, results)
+            end = perf_counter()
+        logger.info(
+            "Search: waited %.2f s, both indexes %.2f s, reranking %.2f s",
+            *(began - start, found - began, end - found),
+        )
         return results[: self._settings.final_top_k]

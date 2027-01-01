@@ -1,13 +1,14 @@
 """FastAPI service with the /health and /query endpoints."""
 
 import logging
+from time import perf_counter
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
-from cairin.generation.answer import answer_question
+from cairin.generation.answer import write_answer
 from cairin.generation.base import LLMClient, LLMError
 from cairin.models import SearchResult
 from cairin.retrieval.hybrid import HybridRetriever
@@ -140,18 +141,28 @@ def create_app(retriever: HybridRetriever, lexical: WordSearch, llm: LLMClient) 
         Any other failure is logged and reported as HTTP 500 from here, because
         a browser cannot read the reply that the framework would send instead.
         """
+        start = perf_counter()
         try:
             history = [Turn(message.question, message.answer) for message in request.history]
             question = rewrite_question(request.question, history, llm)
-            answer = answer_question(question, retriever, llm, request.sources)
+            rewritten = perf_counter()
+            results = retriever.search(question, request.sources)
+            found = perf_counter()
+            answer = write_answer(question, results, llm)
         except LLMError as error:
-            logger.warning("%s Cause: %r", error, error.__cause__)
+            seconds = perf_counter() - start
+            logger.warning("%s Failed after %.1f s. Cause: %r", error, seconds, error.__cause__)
             raise HTTPException(502, str(error)) from error
         except Exception as error:
             logger.exception("The question could not be processed.")
             raise HTTPException(
                 500, "The question could not be processed. The server log contains the cause."
             ) from error
+        end = perf_counter()
+        logger.info(
+            "Answered in %.1f s: rewriting %.1f s, search %.1f s, model %.1f s",
+            *(end - start, rewritten - start, found - rewritten, end - found),
+        )
         return QueryResponse(
             question=question,
             text=answer.text,

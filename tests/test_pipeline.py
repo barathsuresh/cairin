@@ -1,5 +1,7 @@
 """Tests for ingestion, with real indexes in a temporary folder and a fake embedder."""
 
+import re
+
 import pytest
 
 from cairin.retrieval.hybrid import HybridRetriever
@@ -75,6 +77,13 @@ def test_guide_filter_applies_before_the_result_limit(workspace):
         assert [r.chunk.source for r in search(query, 1)] == ["guide"]
         assert [r.chunk.source for r in search(query, 1, ["other"])] == ["other"]
         assert search(query, 1, ["missing"]) == []
+
+
+def test_search_logs_the_time_of_its_parts(workspace, caplog):
+    """The wait is listed separately, because it grows with the number of users."""
+    caplog.set_level("INFO", logger="cairin")
+    HybridRetriever(workspace.settings, *workspace.components).search("banana")
+    assert re.search(r"Search: waited .* s, both indexes .* s, reranking .* s", caplog.text)
 
 
 def test_reranker_sorts_all_candidates_before_the_limit(workspace):

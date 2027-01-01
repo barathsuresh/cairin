@@ -69,6 +69,9 @@ def start_server(settings: Settings, llm: LLMClient, host: str, port: int) -> No
 
     from cairin.api.app import create_app
 
+    # The number of the thread shows which lines belong to the same question.
+    logging.basicConfig(format="%(asctime)s [%(thread)d] %(message)s")
+    logging.getLogger("cairin").setLevel(logging.INFO)
     embedder, vectors, lexical = open_components(settings)
     retriever = HybridRetriever(settings, embedder, vectors, lexical, open_reranker(settings))
     uvicorn.run(create_app(retriever, lexical, llm), host=host, port=port)
