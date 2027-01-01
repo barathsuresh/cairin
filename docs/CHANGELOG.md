@@ -1,5 +1,9 @@
 # Changelog
 
+## Track B, Step 3: Model on Amazon Bedrock (2026-12-31, `cloud`)
+
+- Ran all 128 evaluation questions with Gemma 4 31B on Amazon Bedrock. The quality equals that of the same model on Colab, and the answers are much faster. No change in the code was needed.
+
 ## Track B, Step 2: Cost Alerts (2026-12-30, `cloud`)
 
 - Added the first Terraform files, and created a monthly budget of 5 US dollars for Cairin with email alerts.

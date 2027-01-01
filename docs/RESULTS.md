@@ -2,6 +2,26 @@
 
 Measured evaluation and benchmark results. Every number comes from a real run; nothing is estimated. The newest results are first; the later sections are kept as history.
 
+## Gemma 4 31B on Amazon Bedrock (2026-12-31)
+
+All three question sets were run with `google.gemma-4-31b` on Amazon Bedrock (us-east-1), 12 passages, and reasoning turned off. The search ran on the development computer with the same index as before. The Colab column repeats the results of `gemma4:31b` from the sections below.
+
+| Measure | Colab | Bedrock |
+|---|---|---|
+| Correct, manual review: golden | 50 / 52 | 50 / 52 |
+| Correct, manual review: coverage | 37 / 40 | 38 / 40 |
+| Correct, manual review: robustness | 17 / 17 | 17 / 17 |
+| **Correct in total** | **104 / 109** | **105 / 109** |
+| Declined, as it should | 19 / 19 | 19 / 19 |
+| Cites an expected section | 98 / 109 | 99 / 109 |
+| Median time per answer | 7.5 to 7.7 s | 0.8 to 1.0 s |
+
+- **Cost:** 133 calls used 440,892 input and 8,688 output tokens. At 0.14 and 0.40 US dollars per million tokens, this is 0.065 US dollars, or about 0.0005 per question.
+- **Improved:** The question about restoring a Single-AZ FSx backup as Multi-AZ, which was declined before.
+- **Without a correct answer:** The API Gateway timeout and the HTTPS policy with the IAM filter were declined. The answer about making an FSx file system smaller said that the documents do not mention it. The answer about the request size of API Gateway gave other limits. The search missed the right section for all four.
+- **Names or numbers not in cited passages:** 2 of 107. Both were false alarms: the number 20 from the question itself, and 86,400 written with a comma.
+- **Limits:** Each set ran once, so the repeatability on Bedrock is not known. The three sets ran at the same time, which can affect the times. One reader did the manual review.
+
 ## Container on the local computer (2026-12-30)
 
 The image `cairin-api` (linux/arm64) ran on an Apple computer with 4 GB of memory, 2.3 processors, a read-only disk except `/tmp`, and no network. These limits resemble AWS Lambda, but its processors and disk differ, so the times must be measured again there.
