@@ -429,3 +429,18 @@ Scaling rules, with 20 people:
 A new server answered its first question about two minutes after it was requested.
 
 One of 8 servers was terminated without warning while 10 people asked questions. Six of 195 questions failed. The load balancer stopped using the server within 22 s, and a replacement was started 36 s after the termination.
+
+The application was removed on 2027-01-01, ten minutes after the last load. Until then, AWS had not reduced the number of servers, so the automatic reduction has not been observed.
+
+## Compressed reranking model
+
+**Date:** 2027-01-01 | **Setup:** Linux container on the development computer with 4 processors and 4 threads, 105 questions, candidates from PostgreSQL, first 12 results. The compressed model is the int8 version (23 MB) from the same page and revision as the current one, run with ONNX Runtime. It is not used by the application yet.
+
+| Method | Correct section found | MRR | Median time | Longest time |
+|---|---|---|---|---|
+| Current model, PyTorch, one passage at a time | 98 / 105 | 0.740 | 0.76 s | 1.14 s |
+| Current model, four passages side by side | 98 / 105 | 0.740 | 0.67 s | 1.05 s |
+| Compressed model, one passage at a time | 98 / 105 | 0.717 | 0.32 s | 0.50 s |
+| Compressed model, four passages side by side | 98 / 105 | 0.717 | 0.28 s | 0.45 s |
+
+The first 12 results of both models share 95.7% of the passages. No question gained or lost a correct section. The correct passage is placed slightly lower on average. The effect on the written answers and the speed on AWS have not been measured.

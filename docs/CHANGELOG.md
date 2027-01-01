@@ -6,6 +6,9 @@
 - Added `scripts/load_test.py`, which measures answers for several people at the same time.
 - Deployed the application on AWS with Terraform. All 128 questions gave the same result as on the development computer.
 - Measured simultaneous questions and automatic scaling with one to eight servers, and the failure of one server (see `RESULTS.md`).
+- Removed the application and its stored files from AWS. Only the budget remains.
+- Tested a compressed reranking model locally.
+- Added a `Makefile` to build, create, and remove the application.
 
 ## Track B, Step 4: Backend on AWS Lambda (2026-12-31, `cloud`)
 

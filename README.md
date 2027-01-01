@@ -104,21 +104,15 @@ The Terraform files are in `infra/`. Write `alert_email = "<address>"` to `infra
 `infra/` holds what stays: the cost alerts, the container image, and a copy of the index. `infra/app/` holds the running application, which is billed by the hour. Create it to use Cairin, and destroy it afterwards.
 
 ```bash
-# Once, and after changes to the code or the documents
-docker exec cairin-postgres pg_dump -U postgres -d cairin -Fc --no-owner --no-acl > data/cairin.dump
-terraform -chdir=infra init && terraform -chdir=infra apply
-docker build --provenance=false -t cairin-api .   # Push it to the repository that Terraform prints
-(cd frontend && npm ci && VITE_API_BASE_URL=. npm run build)
-
-# infra/app/terraform.tfvars, which git ignores:
-#   image_digest = "sha256:<digest of the pushed image>"
-
-terraform -chdir=infra/app init
-terraform -chdir=infra/app apply                  # Create the application; prints its address
-terraform -chdir=infra/app destroy                # Remove it
+make build    # After changes to the code: build the image and the chat page
+make dump     # After changes to the documents: copy the index to data/cairin.dump
+make up       # Create the application; prints its address
+make down     # Remove it
 ```
 
-There is no login: everyone who knows the address can use Cairin while it exists, and each answer costs money. The servers stop after four hours, but the database and the load balancer are billed until `destroy`.
+Run `make build` and `make dump` once before the first `make up`. `make dump` uses the `cairin-postgres` container from the PostgreSQL section.
+
+There is no login: everyone who knows the address can use Cairin while it exists, and each answer costs money. The servers stop after four hours, but the database and the load balancer are billed until `make down`.
 
 ## Documentation
 

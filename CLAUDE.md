@@ -64,6 +64,7 @@ cairin/
 │   ├── LEARNINGS.md          # Bugs, upgrades & resume-worthy engineering notes
 │   ├── KNOWN_ISSUES.md       # Accepted limitations & when to address them
 │   └── CHANGELOG.md          # Milestone log across phases & branches
+├── Makefile                  # Build, create, and remove the AWS application (`cloud` only)
 ├── Dockerfile                # Backend image for AWS (`cloud` branch only)
 ├── .dockerignore             # Allows only the code into the image
 ├── infra/                    # Terraform files for AWS: budget, image, index copy (`cloud` only)
